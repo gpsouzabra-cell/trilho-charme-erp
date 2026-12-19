@@ -5,6 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Trilho &amp; Charme — ERP Master</title>
   <meta name="theme-color" content="#5c3621" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Trilho &amp; Charme" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='42' fill='%235c3621'/%3E%3Ccircle cx='96' cy='96' r='64' fill='%23f5b800'/%3E%3Ctext x='96' y='118' font-size='72' text-anchor='middle' font-family='Arial, sans-serif'%3E%F0%9F%9A%82%3C/text%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
@@ -280,6 +286,13 @@
       useEffect(() => {
         try { const saved = localStorage.getItem(STORAGE_KEY); if (saved) applyPayload(JSON.parse(saved)); } catch(e) {}
         isLoadedRef.current = true;
+      }, []);
+      useEffect(() => {
+        if ('serviceWorker' in navigator) {
+          window.addEventListener('load', () => {
+            navigator.serviceWorker.register('./sw.js').catch(() => {});
+          });
+        }
       }, []);
       useEffect(() => {
         if (!isLoadedRef.current) return;
