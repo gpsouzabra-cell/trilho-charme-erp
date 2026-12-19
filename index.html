@@ -810,7 +810,21 @@
                   <span className="text-[11px] font-black text-slate-900 uppercase">🛡️ VISÃO DE FUNIL</span>
                   <div className="flex items-center gap-1">
                     <button type="button" onClick={()=>setCrmDateFilter(crmDateFilter==='PROX7'?'TODAS':'PROX7')} className="px-2.5 py-1 rounded-full bg-[#e67e00] text-white text-[9px] font-black">🎯 Atacar 7d</button>
-                    <button type="button" onClick={()=>setCrmStatusFilter('Aguardando')} className="px-2.5 py-1 rounded-full bg-[#1db954] text-white text-[9px] font-black">🔔 Radar Whats</button>
+                    <button type="button" onClick={()=>{
+                      const targetLeads = leads.filter(l => (l.status || 'Aguardando') === 'Aguardando');
+                      const totalVal = targetLeads.reduce((a, l) => a + parseMoney(l.valorTotal), 0);
+                      const lines = [
+                        `🔔 *RADAR WHATSAPP — ORÇAMENTOS AGUARDANDO*`,
+                        `📊 *Total:* ${targetLeads.length} lead(s) • ${formatBRL(totalVal)}`,
+                        `━━━━━━━━━━━━━━━━━━━━`,
+                        ...targetLeads.slice(0, 25).map((l, i) => `${i + 1}. *${l.nomeCliente}* (${formatShortDateBR(l.dataIda || l.dataCriacao)}) — ${formatBRL(l.valorTotal)}`)
+                      ];
+                      if (targetLeads.length === 0) {
+                        showToast('Nenhum orçamento aguardando no momento.', 'error');
+                        return;
+                      }
+                      openWhatsApp(reportPhone, lines.join('\n'));
+                    }} className="px-2.5 py-1 rounded-full bg-[#1db954] text-white text-[9px] font-black">🔔 Radar Whats</button>
                   </div>
                 </div>
                 <div className="relative">
@@ -1210,7 +1224,15 @@
                   <button type="button" onClick={()=>setAlocarDriverStatus(alocarDriverStatus==='COM_MOT'?'TODOS':'COM_MOT')} className={`py-2 rounded-full text-[10px] font-black border ${alocarDriverStatus==='COM_MOT'?'bg-emerald-100 border-emerald-400 text-emerald-950':'bg-white border-slate-200 text-slate-700'}`}>✅ Alocados</button>
                 </div>
                 <select value={activeAlocar?.id||''} onChange={e=>setAlocarSelectedReservaId(e.target.value)} className="w-full bg-white border-2 border-slate-900 rounded-2xl px-3 py-2.5 text-xs font-black">
-                  {filteredAlocar.map(r => <option key={r.id} value={r.id}>{formatDateBR(r.dataServico)} {r.horaEmbarque} • {r.nomePassageiro}</option>)}
+                  {filteredAlocar.map(r => {
+                    const srv = SERVICE_LABELS[r.tipoServico] || SERVICE_LABELS.IN;
+                    const hasMot = (r.alocacoes || []).length > 0;
+                    return (
+                      <option key={r.id} value={r.id}>
+                        {srv.emoji} {formatDateBR(r.dataServico)} {r.horaEmbarque} • {r.nomePassageiro} [{hasMot ? '✅' : '⏳'}]
+                      </option>
+                    );
+                  })}
                 </select>
                 <button type="button" onClick={()=>{
                   if(!activeAlocar){ showToast('Selecione uma reserva.','error'); return; }
