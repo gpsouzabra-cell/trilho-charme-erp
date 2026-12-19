@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Trilho &amp; Charme — ERP Master</title>
+  <meta name="theme-color" content="#5c3621" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- React & ReactDOM -->
+  <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <!-- Babel para compilar JSX direto no navegador -->
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, Arial, sans-serif;
+      background-color: #f4f5f7;
+      -webkit-tap-highlight-color: transparent;
+    }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect, useMemo, useRef } = React;
+
+    // Ícones SVG inline leves (sem dependência externa que possa falhar)
+    const Icon = ({ path, className = 'w-4 h-4' }) => (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+        {path}
+      </svg>
+    );
+    const Car = (p) => <Icon {...p} path={<><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></>} />;
+    const Users = (p) => <Icon {...p} path={<><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></>} />;
+    const DollarSign = (p) => <Icon {...p} path={<><line x1="12" y1="2" x2="12" y2="22"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></>} />;
+    const MessageSquare = (p) => <Icon {...p} path={<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>} />;
+    const Search = (p) => <Icon {...p} path={<><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></>} />;
+    const Edit3 = (p) => <Icon {...p} path={<><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></>} />;
+    const Trash2 = (p) => <Icon {...p} path={<><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></>} />;
+    const Check = (p) => <Icon {...p} path={<polyline points="20 6 9 17 4 12"/>} />;
+    const X = (p) => <Icon {...p} path={<><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></>} />;
+    const Lock = (p) => <Icon {...p} path={<><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></>} />;
+    const Upload = (p) => <Icon {...p} path={<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></>} />;
+    const Copy = (p) => <Icon {...p} path={<><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></>} />;
+    const Send = (p) => <Icon {...p} path={<><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></>} />;
+
+    // CONSTANTES
+    const GOOGLE_REVIEW_URL = 'https://g.page/r/CR3-B_ZaCU2PEBM/review';
+    const CADASTUR_CERT_URL = 'https://drive.google.com/file/d/1HhMVgYyynyYHrfRv3tUTPNQ5qARiujNn/view?usp=drivesdk';
+    const SERVICE_LABELS = {
+      IN: { label: 'TRANSFER IN (Chegada)', short: 'TRANSFER IN', emoji: '🔵' },
+      OUT: { label: 'TRANSFER OUT (Saída)', short: 'TRANSFER OUT', emoji: '🔴' },
+      TOUR: { label: 'CITY TOUR / PASSEIO', short: 'CITY TOUR', emoji: '🟡' },
+      CIDADE: { label: 'TRANSFER INTERNO (Cidade)', short: 'TRANSFER INTERNO', emoji: '🟢' }
+    };
+    const CFO_CATEGORIES_ENTRADA = ['Transfer In/Out', 'Sinal Serviços', 'Quitação de Saldo', 'Citytur', 'App', 'Antecipação', 'Outras Receitas'];
+    const CFO_CATEGORIES_SAIDA = ['Motorista terceirizado', 'Combustíveis', 'Parcela Onix (Financiamento)', 'Tráfego Pago', 'Alimentação', 'Pedágio', 'Seguro Veículo', 'IPVA e Impostos Veículos', 'Impostos Empresa', 'Outras despesas', 'Mkt', 'Pagamento de Empréstimo', 'Manutenção Veículo', 'Telefone', 'Reembolso Clientes', 'Aluguel', 'Comissão paga a terceiros', 'Despesas adm'];
+    const DEFAULT_CAMPAIGNS = [{ id: 'cmp-1', nome: 'Instagram cód 01', verba: 56.92, tipoVigencia: 'CONTINUA', dataInicio: '2026-12-14', dataFim: '', ativa: false }];
+    const DEFAULT_PACKAGES = [
+      { id: 'pkg-1', nome: 'Tour Uva e Vinho + Maria Fumaça', veiculo: 'Sedan', valor: 450, emoji: '🍷' },
+      { id: 'pkg-2', nome: 'City Tour Gramado & Canela Privativo', veiculo: 'Sedan', valor: 350, emoji: '🌲' },
+      { id: 'pkg-3', nome: 'Cânion Itaimbezinho (Cambará do Sul)', veiculo: 'Sedan', valor: 650, emoji: '🏞️' },
+      { id: 'pkg-4', nome: 'Bustour / Parques Temáticos Privativo', veiculo: 'Sedan', valor: 280, emoji: '❄️' }
+    ];
+    const DEFAULT_DRIVERS = [
+      { id: 'drv-1', nome: 'Lázaro Fernando', telefone: '5193545561', pix: '', veiculo: 'Onix Sedan', placa: 'TCJ3B60' },
+      { id: 'drv-2', nome: 'Airton', telefone: '5496215429', pix: '', veiculo: 'Sedan', placa: 'JBA2C60' }
+    ];
+    const DEFAULT_TEMPLATES = [
+      { id: 'tpl-0', titulo: '0. Boas-vindas Gaúcha', destino: 'CLIENTE', texto: 'Sejam bem-vindos a nossa terra, {{nome}}!\n\nÉ com essa alegria que a Trilho & Charme agradece por nos escolher. Boa viagem para a Serra Gaúcha! 🚂🍷' },
+      { id: 'tpl-1', titulo: '1. Apresentação do Motorista (Inteligente)', destino: 'CLIENTE', texto: 'Olá, {{nome}}! ✨ Aqui é o(a) {{motorista}} da Trilho & Charme.\n\n🚗 *Tipo de Veículo:* {{tipo_veiculo}}\n🚙 *Modelo:* {{modelo_veiculo}}\n🔖 *Placa:* *{{placa}}*\n📅 *Data e Horário:* {{data}} às *{{horario}}*\n📍 *Embarque:* {{origem}}\n🏁 *Destino:* {{destino}}\n📝 *Obs / Cadeirinhas:* {{obs}}' },
+      { id: 'tpl-4', titulo: '4. Cobrança de Saldo', destino: 'CLIENTE', texto: 'Olá, *{{nome}}*! ✨ Tudo bem?\n\nPassando para lembrar do saldo pendente referente à reserva *#{{codigo}}* ({{data}}), no valor de *{{saldo}}*.\n\n🔑 *Chave PIX (CNPJ):*\n54.201.522/0001-80\n\n👤 Gustavo Pereira de Souza • InfinitePay' },
+      { id: 'tpl-8a', titulo: '8A. Voucher p/ Motorista', destino: 'MOTORISTA', texto: '📋 *VOUCHER MOTORISTA — TRILHO & CHARME (#{{codigo}})*\n\n🚗 *VEÍCULO:* *{{modelo_veiculo}}* (Placa *{{placa}}*)\n📅 *Data:* {{data}} • ⏰ *{{horario}}*\n🏷️ *Serviço:* {{servico}}\n👤 *Passageiro:* {{nome}} ({{telefone}})\n👥 *Qtd:* {{pax}} Pax • {{malas}} Malas\n✈️ *Voo:* {{voo}}\n📍 *Origem:* {{origem}}\n🏁 *Destino:* {{destino}}\n💵 *Repasse Acordado:* {{repasse}}\n📝 *Obs / Cadeirinhas / Pet:* {{obs}}\n\nPor favor, confirme o recebimento desta escala! 🤝' },
+      { id: 'tpl-9', titulo: '9. Avaliação (Pós-Transfer)', destino: 'CLIENTE', texto: `Olá, *{{nome}}*! ✨ Se puder nos ajudar deixando uma avaliação 5 estrelas no Google:\n\n⭐ ${GOOGLE_REVIEW_URL}\n\nObrigado! 🚂🍷` }
+    ];
+
+    // UTILITÁRIOS
+    function parseMoney(val) {
+      if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
+      if (!val) return 0;
+      const num = parseFloat(String(val).replace(/R\$/gi, '').replace(/\s+/g, '').replace(/\./g, '').replace(',', '.'));
+      return Number.isFinite(num) ? num : 0;
+    }
+    function formatBRL(val) { return parseMoney(val).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' }); }
+    function getTodayISO() { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+    function getOffsetISO(days) { const d = new Date(); d.setDate(d.getDate()+days); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; }
+    function formatDateBR(iso) { if (!iso) return '--/--/----'; const p = String(iso).split('T')[0].split('-'); return p.length===3 ? `${p[2]}/${p[1]}/${p[0]}` : iso; }
+    function formatShortDateBR(iso) { if (!iso) return '--/--'; const p = String(iso).split('T')[0].split('-'); return p.length===3 ? `${p[2]}/${p[1]}` : '--/--'; }
+    function sanitizePhone(phone) { const d = String(phone||'').replace(/\D/g,''); if (!d) return ''; if (d.startsWith('55') && d.length>=12) return d; return (d.length===10||d.length===11) ? `55${d}` : d; }
+    function openWhatsApp(phone, text) { const cp = sanitizePhone(phone); const url = cp ? `https://wa.me/${cp}?text=${encodeURIComponent(text||'')}` : `https://wa.me/?text=${encodeURIComponent(text||'')}`; window.open(url, '_blank', 'noopener,noreferrer'); }
+    function simplifyLocationForGroup(loc) { const raw = String(loc||'').trim(), low = raw.toLowerCase(); if (low.includes('aeroporto')||low.includes('poa')||low.includes('salgado filho')) return 'Aeroporto de Porto Alegre (POA)'; if (low.includes('canela')) return 'Hotel em Canela'; if (low.includes('bento')) return 'Bento Gonçalves'; if (low.includes('gramado')) return 'Hotel em Gramado'; return raw || 'Serra Gaúcha'; }
+    function cleanObsForDriver(obs) {
+      if (!obs) return '';
+      return String(obs).split(/\s*•\s*/).map(p=>p.trim()).filter(p => {
+        if (!p) return false;
+        const low = p.toLowerCase();
+        if (low.includes('retorno incluso no pacote')||low.includes('pacote ida + volta')||low.includes('atenção ao horário de retorno')||low.includes('horário informado neste voucher')||low.includes('4 horas de antecedência')||low.includes('quitado com crédito a haver')||low.includes('saída calculada 4h antes do voo')) return false;
+        return true;
+      }).join(' • ');
+    }
+    function generateReservaCode(list) {
+      const used = new Set((list||[]).map(r=>String(r.codigoReserva||'')));
+      for (let i=0;i<40;i++) { const c = `TC-${Math.floor(1000+Math.random()*8999)}`; if (!used.has(c)) return c; }
+      return `TC-${Date.now().toString().slice(-4)}`;
+    }
+
+    function App() {
+      const STORAGE_KEY = 'trilho_charme_erp_master_v1';
+      const [activeModule, setActiveModule] = useState('COMERCIAL');
+      const [comercialTab, setComercialTab] = useState('OPERACAO');
+      const [vouchersTab, setVouchersTab] = useState('BANCO');
+      const [cfoTab, setCfoTab] = useState('PAINEL');
+      const [systemPin, setSystemPin] = useState('2026');
+      const [isUnlocked, setIsUnlocked] = useState(false);
+      const [pinInput, setPinInput] = useState('');
+      const [toast, setToast] = useState(null);
+      const [backupPasteText, setBackupPasteText] = useState('');
+
+      const [campaigns, setCampaigns] = useState(DEFAULT_CAMPAIGNS);
+      const [packages, setPackages] = useState(DEFAULT_PACKAGES);
+      const [drivers, setDrivers] = useState(DEFAULT_DRIVERS);
+      const [clients, setClients] = useState([]);
+      const [reservas, setReservas] = useState([]);
+      const [leads, setLeads] = useState([]);
+      const [transactions, setTransactions] = useState([]);
+      const [templates, setTemplates] = useState(DEFAULT_TEMPLATES);
+
+      const showToast = (msg, type='success') => { setToast({ msg, type }); setTimeout(()=>setToast(null), 3000); };
+
+      const saveLocal = (payload) => {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(payload)); } catch(e) {}
+        try {
+          const req = indexedDB.open('trilho_charme_erp_idb', 1);
+          req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains('backup_store')) req.result.createObjectStore('backup_store'); };
+          req.onsuccess = () => { req.result.transaction('backup_store', 'readwrite').objectStore('backup_store').put(payload, STORAGE_KEY); };
+        } catch(e) {}
+      };
+
+      const applyPayload = (raw) => {
+        if (!raw || typeof raw !== 'object') return;
+        if (raw.systemPin) setSystemPin(String(raw.systemPin));
+        if (Array.isArray(raw.campaigns)) setCampaigns(raw.campaigns);
+        if (Array.isArray(raw.packages)) setPackages(raw.packages);
+        if (Array.isArray(raw.drivers)) setDrivers(raw.drivers);
+        if (Array.isArray(raw.clients)) setClients(raw.clients);
+        if (Array.isArray(raw.reservas)) setReservas(raw.reservas);
+        if (Array.isArray(raw.leads)) setLeads(raw.leads);
+        if (Array.isArray(raw.transactions)) setTransactions(raw.transactions);
+        if (Array.isArray(raw.templates) && raw.templates.length) setTemplates(raw.templates);
+      };
+
+      useEffect(() => {
+        try {
+          const saved = localStorage.getItem(STORAGE_KEY);
+          if (saved) applyPayload(JSON.parse(saved));
+        } catch(e) {}
+      }, []);
+
+      useEffect(() => {
+        saveLocal({ systemPin, campaigns, packages, drivers, clients, reservas, leads, transactions, templates, updatedAt: new Date().toISOString() });
+      }, [systemPin, campaigns, packages, drivers, clients, reservas, leads, transactions, templates]);
+
+      const handleDownloadBackup = () => {
+        const payload = { systemPin, campaigns, packages, drivers, clients, reservas, leads, transactions, templates, exportedAt: new Date().toISOString() };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a'); a.href = url; a.download = `trilho-charme-backup-${getTodayISO()}.json`; a.click(); URL.revokeObjectURL(url);
+        showToast('Backup JSON baixado!');
+      };
+
+      const handleRestoreJson = (str) => {
+        try {
+          const parsed = JSON.parse(str);
+          applyPayload(parsed);
+          saveLocal(parsed);
+          showToast('Backup restaurado com sucesso!');
+        } catch(e) {
+          showToast('JSON inválido!', 'error');
+        }
+      };
+
+      if (!isUnlocked) {
+        const press = (d) => {
+          if (pinInput.length >= 4) return;
+          const next = pinInput + d; setPinInput(next);
+          if (next.length === 4) {
+            if (next === systemPin) { setTimeout(()=>{ setIsUnlocked(true); setPinInput(''); }, 120); }
+            else { setTimeout(()=>{ setPinInput(''); showToast('PIN incorreto!', 'error'); }, 200); }
+          }
+        };
+        return (
+          <div className="min-h-screen bg-[#4b2d1b] text-white flex items-center justify-center p-4">
+            <div className="bg-[#5c3621] border border-amber-300/20 rounded-[32px] p-6 max-w-sm w-full text-center space-y-5 shadow-2xl">
+              <div className="w-14 h-14 rounded-2xl bg-black/20 flex items-center justify-center mx-auto text-[#f5b800]"><Lock className="w-6 h-6" /></div>
+              <div>
+                <div className="text-lg font-black">TRILHO &amp; CHARME</div>
+                <div className="text-[10px] font-black text-[#f5b800] uppercase">ERP MASTER • 100% LOCAL</div>
+              </div>
+              <div className="grid grid-cols-4 gap-2 max-w-[220px] mx-auto">
+                {[0,1,2,3].map(i => <div key={i} className="h-12 rounded-2xl bg-black/25 flex items-center justify-center text-xl font-black">{pinInput[i] ? '•' : ''}</div>)}
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {['1','2','3','4','5','6','7','8','9'].map(n => <button key={n} onClick={()=>press(n)} className="h-12 rounded-2xl bg-white text-slate-900 font-black">{n}</button>)}
+                <div />
+                <button onClick={()=>press('0')} className="h-12 rounded-2xl bg-white text-slate-900 font-black">0</button>
+                <button onClick={()=>setPinInput(p=>p.slice(0,-1))} className="h-12 rounded-2xl bg-white text-slate-900 font-black">⌫</button>
+              </div>
+            </div>
+          </div>
+        );
+      }
+
+      const totalEnt = transactions.filter(t=>t.tipo!=='SAIDA').reduce((a,b)=>a+parseMoney(b.valor),0);
+      const totalSai = transactions.filter(t=>t.tipo==='SAIDA').reduce((a,b)=>a+parseMoney(b.valor),0);
+
+      return (
+        <div className="min-h-screen bg-[#f4f5f7] text-slate-900 max-w-md mx-auto p-3 pb-24">
+          {toast && <div className={`fixed top-4 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-2xl text-xs font-black text-white shadow-lg ${toast.type==='error'?'bg-rose-600':'bg-[#0f5c47]'}`}>{toast.msg}</div>}
+
+          <header className="bg-white rounded-3xl p-3.5 shadow-sm mb-3 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 min-w-0">
+              <div className="w-10 h-10 rounded-full bg-[#0f5c47] text-white flex items-center justify-center shrink-0"><Car className="w-5 h-5" /></div>
+              <div className="min-w-0">
+                <div className="font-black text-sm truncate">Trilho &amp; Charme</div>
+                <div className="text-[9px] font-black text-emerald-700">● 100% LOCAL • VERCEL</div>
+              </div>
+            </div>
+            <div className="flex gap-1.5 shrink-0">
+              <button onClick={()=>setActiveModule('COMERCIAL')} className={`px-2.5 py-1.5 rounded-full text-[10px] font-black text-white ${activeModule==='COMERCIAL'?'bg-[#0f5c47]':'bg-slate-400'}`}>CRM</button>
+              <button onClick={()=>setActiveModule('VOUCHERS')} className={`px-2.5 py-1.5 rounded-full text-[10px] font-black text-white ${activeModule==='VOUCHERS'?'bg-[#5c3621]':'bg-slate-400'}`}>VOUCHERS</button>
+              <button onClick={()=>setActiveModule('CFO')} className={`px-2.5 py-1.5 rounded-full text-[10px] font-black text-white ${activeModule==='CFO'?'bg-[#c27816]':'bg-slate-400'}`}>$ CFO</button>
+            </div>
+          </header>
+
+          {activeModule === 'COMERCIAL' && (
+            <div className="space-y-3">
+              <div className="bg-white rounded-3xl p-4 shadow-sm space-y-2.5">
+                <div className="text-xs font-black text-[#0f5c47] uppercase">💾 BACKUP &amp; RESTAURAÇÃO LOCAL</div>
+                <p className="text-[11px] text-slate-600">Seus dados ficam salvos na memória deste aparelho. Carregue seu backup JSON abaixo:</p>
+                <button onClick={handleDownloadBackup} className="w-full py-3 rounded-full bg-[#0f172a] text-white font-black text-xs">⬇️ Baixar Backup Completo JSON</button>
+                <label className="w-full py-3 rounded-full border-2 border-dashed border-emerald-400 text-[#0f5c47] font-black text-xs flex items-center justify-center gap-2 cursor-pointer">
+                  <Upload className="w-4 h-4" /> Escolher Arquivo .JSON do Backup
+                  <input type="file" accept=".json,application/json" className="hidden" onChange={(e)=>{ const f=e.target.files?.[0]; if(!f)return; const r=new FileReader(); r.onload=(ev)=>handleRestoreJson(ev.target.result); r.readAsText(f); e.target.value=''; }} />
+                </label>
+                <textarea rows={3} placeholder="Ou cole aqui o JSON do backup..." value={backupPasteText} onChange={e=>setBackupPasteText(e.target.value)} className="w-full bg-slate-50 border rounded-2xl p-2.5 text-xs font-mono" />
+                {backupPasteText.trim() && <button onClick={()=>{ handleRestoreJson(backupPasteText); setBackupPasteText(''); }} className="w-full py-2.5 rounded-full bg-[#0f5c47] text-white font-black text-xs">Restaurar JSON Colado</button>}
+              </div>
+              <div className="bg-white rounded-3xl p-4 shadow-sm">
+                <div className="text-xs font-black text-slate-800">Leads no CRM: {leads.length}</div>
+                <div className="text-[11px] text-slate-500 mt-1">Vouchers: {reservas.length} • Clientes: {clients.length} • Lançamentos: {transactions.length}</div>
+              </div>
+            </div>
+          )}
+
+          {activeModule === 'VOUCHERS' && (
+            <div className="space-y-2.5">
+              {reservas.length === 0 ? <div className="bg-white rounded-3xl p-8 text-center text-xs font-bold text-slate-400">Restaure seu backup JSON na aba CRM para ver seus vouchers.</div> :
+                reservas.slice(0, 50).map(r => (
+                  <div key={r.id} className="bg-white rounded-3xl p-3.5 shadow-sm space-y-1">
+                    <div className="flex justify-between text-xs font-black">
+                      <span>#{r.codigoReserva} • {r.nomePassageiro}</span>
+                      <span className="text-emerald-700">{formatDateBR(r.dataServico)} {r.horaEmbarque}</span>
+                    </div>
+                    <div className="text-[11px] text-slate-500">{r.origem} ➔ {r.destino}</div>
+                  </div>
+                ))
+              }
+            </div>
+          )}
+
+          {activeModule === 'CFO' && (
+            <div className="bg-white rounded-3xl p-4 shadow-sm space-y-2">
+              <div className="text-xs font-black text-[#c27816] uppercase">RESUMO FINANCEIRO LOCAL</div>
+              <div className="flex justify-between text-xs font-bold"><span>Entradas:</span><span className="text-emerald-600">{formatBRL(totalEnt)}</span></div>
+              <div className="flex justify-between text-xs font-bold"><span>Saídas:</span><span className="text-rose-600">{formatBRL(totalSai)}</span></div>
+              <div className="flex justify-between text-sm font-black border-t pt-2"><span>Saldo Líquido:</span><span>{formatBRL(totalEnt - totalSai)}</span></div>
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>
