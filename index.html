@@ -112,6 +112,15 @@
       for (let i=0;i<40;i++) { const c = `TC-${Math.floor(1000+Math.random()*8999)}`; if (!used.has(c)) return c; }
       return `TC-${Date.now().toString().slice(-4)}`;
     }
+    function subtractFourHoursFromTime(timeStr) {
+      if (!timeStr || !String(timeStr).includes(':')) return '12:00';
+      const [hhStr, mmStr] = String(timeStr).split(':');
+      const hh = parseInt(hhStr, 10);
+      const mm = parseInt(mmStr, 10);
+      if (Number.isNaN(hh) || Number.isNaN(mm)) return timeStr;
+      const totalMins = (hh * 60 + mm - 240 + 1440) % 1440;
+      return `${String(Math.floor(totalMins / 60)).padStart(2, '0')}:${String(totalMins % 60).padStart(2, '0')}`;
+    }
 
     function openOfficialVoucherPdf(v) {
       const srv = SERVICE_LABELS[v.tipoServico] || SERVICE_LABELS.IN;
@@ -379,6 +388,94 @@
         let res = String(tplText || '');
         Object.entries(map).forEach(([k,v]) => { res = res.split(k).join(String(v)); });
         return res;
+      };
+
+      const handleConvertLeadToVoucher = (lead) => {
+        askConfirm({
+          title: 'Converter Lead em Voucher',
+          message: `Deseja marcar "${lead.nomeCliente}" como Vendido e gerar automaticamente os vouchers na agenda (com cálculo automático de 4h antes do voo na saída da volta)?`,
+          confirmLabel: 'Sim, gerar voucher(s)',
+          onConfirm: () => {
+            const isRoundTrip = lead.tipoServico === 'IDA_VOLTA';
+            const total = parseMoney(lead.valorTotal);
+            const sinal = parseMoney(lead.valorSinal);
+            const codeIda = generateReservaCode(reservas);
+            const nextReservas = [];
+            const obsParts = [];
+            if (Number(lead.bebeConforto) > 0) obsParts.push('Bebê Conforto');
+            if (Number(lead.cadeirinha) > 0) obsParts.push('Cadeirinha');
+            if (Number(lead.assentoElevacao) > 0) obsParts.push('Assento Elevado');
+            if (lead.temPet) obsParts.push(`Pet: ${lead.nomePet || 'Sim'}`);
+            if (lead.paradas) obsParts.push(`Paradas: ${lead.paradas}`);
+            const horaSaidaHotelVolta = subtractFourHoursFromTime(lead.horaVooVolta || '16:00');
+
+            if (isRoundTrip) {
+              const codeVolta = generateReservaCode([...reservas, { codigoReserva: codeIda }]);
+              obsParts.unshift(`Pacote Ida + Volta (Retorno #${codeVolta})`);
+              nextReservas.push({
+                id: `res-${Date.now()}-1`, codigoReserva: codeIda, tipoServico: 'IN',
+                dataServico: lead.dataIda || getTodayISO(), horaEmbarque: lead.horaVooIda || '12:00',
+                nomePassageiro: lead.nomeCliente, telefone: lead.whatsapp || '', cpfCliente: lead.cpf || '',
+                pax: String(lead.pax || 2).padStart(2, '0'), malas: String(lead.pax || 2).padStart(2, '0'),
+                vooCia: lead.vooIda || '', veiculoSolicitado: lead.veiculo || 'Sedan',
+                statusSaldoCliente: sinal >= total && total > 0 ? 'Pago' : 'Pendente',
+                origem: lead.origemIda || 'Aeroporto de Porto Alegre', destino: lead.destinoIda || 'Hotel Gramado/Canela',
+                valorTotal: total, valorSinal: sinal,
+                bebeConforto: Number(lead.bebeConforto) > 0, cadeirinha: Number(lead.cadeirinha) > 0,
+                assentoElevacao: Number(lead.assentoElevacao) > 0, temPet: Boolean(lead.temPet),
+                observacoes: obsParts.join(' • '), alocacoes: []
+              });
+              nextReservas.push({
+                id: `res-${Date.now()}-2`, codigoReserva: codeVolta, tipoServico: 'OUT',
+                dataServico: lead.dataVolta || lead.dataIda || getTodayISO(), horaEmbarque: horaSaidaHotelVolta,
+                nomePassageiro: lead.nomeCliente, telefone: lead.whatsapp || '', cpfCliente: lead.cpf || '',
+                pax: String(lead.pax || 2).padStart(2, '0'), malas: String(lead.pax || 2).padStart(2, '0'),
+                vooCia: lead.vooVolta || '', veiculoSolicitado: lead.veiculo || 'Sedan',
+                statusSaldoCliente: 'Pago',
+                origem: lead.origemVolta || lead.destinoIda || 'Hotel Gramado/Canela', destino: lead.destinoVolta || 'Aeroporto de Porto Alegre',
+                valorTotal: 0, valorSinal: 0,
+                bebeConforto: Number(lead.bebeConforto) > 0, cadeirinha: Number(lead.cadeirinha) > 0,
+                assentoElevacao: Number(lead.assentoElevacao) > 0, temPet: Boolean(lead.temPet),
+                observacoes: `Saída calculada 4h antes do voo (${lead.horaVooVolta || ''}) • Retorno incluso no pacote #${codeIda}`, alocacoes: []
+              });
+            } else {
+              const isOutOnly = lead.tipoServico === 'SO_VOLTA';
+              nextReservas.push({
+                id: `res-${Date.now()}-1`, codigoReserva: codeIda, tipoServico: isOutOnly ? 'OUT' : 'IN',
+                dataServico: (isOutOnly ? lead.dataVolta : lead.dataIda) || getTodayISO(),
+                horaEmbarque: isOutOnly ? horaSaidaHotelVolta : (lead.horaVooIda || '12:00'),
+                nomePassageiro: lead.nomeCliente, telefone: lead.whatsapp || '', cpfCliente: lead.cpf || '',
+                pax: String(lead.pax || 2).padStart(2, '0'), malas: String(lead.pax || 2).padStart(2, '0'),
+                vooCia: (isOutOnly ? lead.vooVolta : lead.vooIda) || '', veiculoSolicitado: lead.veiculo || 'Sedan',
+                statusSaldoCliente: sinal >= total && total > 0 ? 'Pago' : 'Pendente',
+                origem: (isOutOnly ? lead.origemVolta : lead.origemIda) || 'Aeroporto de Porto Alegre',
+                destino: (isOutOnly ? lead.destinoVolta : lead.destinoIda) || 'Hotel Gramado/Canela',
+                valorTotal: total, valorSinal: sinal,
+                bebeConforto: Number(lead.bebeConforto) > 0, cadeirinha: Number(lead.cadeirinha) > 0,
+                assentoElevacao: Number(lead.assentoElevacao) > 0, temPet: Boolean(lead.temPet),
+                observacoes: obsParts.join(' • '), alocacoes: []
+              });
+            }
+
+            setLeads(prev => prev.map(l => l.id === lead.id ? { ...l, status: 'Vendidos' } : l));
+            setReservas(prev => [...nextReservas, ...prev]);
+            if (sinal > 0) {
+              setTransactions(prev => [{
+                id: `tx-sinal-${codeIda}`, tipo: 'ENTRADA', data: getTodayISO(),
+                categoria: 'Sinal Serviços', descricao: `Sinal PIX - ${lead.nomeCliente} (#${codeIda})`, valor: sinal
+              }, ...prev]);
+            }
+            const existsCli = clients.some(c => String(c.nome || '').trim().toLowerCase() === String(lead.nomeCliente || '').trim().toLowerCase());
+            if (!existsCli) {
+              setClients(prev => [{ id: `cli-${Date.now()}`, nome: lead.nomeCliente, telefone: lead.whatsapp || '', cpf: lead.cpf || '', temCredito: false }, ...prev]);
+            }
+            setSelectedLeadMinuta(null);
+            setSelectedVoucherId(nextReservas[0].id);
+            setActiveModule('VOUCHERS');
+            setVouchersTab('VOUCHER');
+            showToast(`Voucher #${codeIda} gerado com sucesso!`);
+          }
+        });
       };
 
       const voucherHeaderStats = useMemo(() => {
@@ -759,6 +856,8 @@
                   <div className="flex items-center gap-1.5 shrink-0">
                     <span className="font-black text-xs">{formatBRL(l.valorTotal)}</span>
                     <button type="button" onClick={()=>openWhatsApp(l.whatsapp, l.minutaTexto||buildOrcamentoText(l))} className="w-8 h-8 rounded-full bg-[#1db954] text-white flex items-center justify-center"><MessageSquare className="w-3.5 h-3.5" /></button>
+                    <button type="button" onClick={()=>{ setEditingLeadId(l.id); setOrcForm({...orcForm, ...l}); setComercialTab('ORCAMENTO'); setOrcStep(1); }} className="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center"><Edit3 className="w-3.5 h-3.5" /></button>
+                    <button type="button" onClick={()=>setSelectedLeadMinuta(l)} className="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center text-xs font-black">•••</button>
                   </div>
                 </div>
               ))}
@@ -936,10 +1035,41 @@
               <button type="button" onClick={()=>{
                 if(!reservaForm.nomePassageiro.trim()){ showToast('Informe o nome do passageiro.','error'); return; }
                 const code = reservaForm.codigoReserva.trim() || generateReservaCode(reservas);
-                askConfirm({ title: editingReservaId?'Alterar Voucher':'Salvar Novo Voucher', message:`Deseja salvar o voucher #${code} de ${reservaForm.nomePassageiro.trim()}?`, confirmLabel:'Sim, salvar', onConfirm:()=>{
-                  const obj = { ...reservaForm, id: editingReservaId||`res-${Date.now()}`, codigoReserva: code, valorTotal: parseMoney(reservaForm.valorTotal), valorSinal: parseMoney(reservaForm.valorSinal), alocacoes: editingReservaId ? (reservas.find(r=>r.id===editingReservaId)?.alocacoes||[]) : [] };
+                const total = parseMoney(reservaForm.valorTotal);
+                const sinal = parseMoney(reservaForm.valorSinal);
+                const isPaid = reservaForm.statusSaldoCliente === 'Pago' || (total > 0 && sinal >= total);
+                askConfirm({ title: editingReservaId?'Alterar Voucher':'Salvar Novo Voucher', message:`Deseja salvar o voucher #${code} de ${reservaForm.nomePassageiro.trim()} e sincronizar automaticamente com o Financeiro (CFO)?`, confirmLabel:'Sim, salvar', onConfirm:()=>{
+                  const obj = { ...reservaForm, id: editingReservaId||`res-${Date.now()}`, codigoReserva: code, nomePassageiro: reservaForm.nomePassageiro.trim(), telefone: sanitizePhone(reservaForm.telefone), valorTotal: total, valorSinal: sinal, statusSaldoCliente: isPaid ? 'Pago' : 'Pendente', alocacoes: editingReservaId ? (reservas.find(r=>r.id===editingReservaId)?.alocacoes||[]) : [] };
                   setReservas(prev => editingReservaId ? prev.map(r=>r.id===editingReservaId?obj:r) : [obj, ...prev]);
-                  setEditingReservaId(null); setSelectedVoucherId(obj.id); setVouchersTab('VOUCHER'); showToast(`Voucher #${code} salvo!`);
+
+                  // Automação 100% integrada ao Financeiro (CFO) sem duplicar lançamentos
+                  setTransactions(prev => {
+                    let next = [...prev];
+                    const sinalId = `tx-sinal-${code}`;
+                    const quitId = `tx-quit-${code}`;
+                    const sinalIdx = next.findIndex(t => t.id === sinalId);
+                    const quitIdx = next.findIndex(t => t.id === quitId);
+                    if (sinal > 0) {
+                      const txSinal = { id: sinalId, tipo: 'ENTRADA', data: getTodayISO(), categoria: 'Sinal Serviços', descricao: `Sinal PIX - ${obj.nomePassageiro} (#${code})`, valor: sinal, comNotaFiscal: false, pagoPorSocios: false };
+                      if (sinalIdx >= 0) next[sinalIdx] = { ...next[sinalIdx], ...txSinal };
+                      else next = [txSinal, ...next];
+                    }
+                    const restante = Math.max(0, total - sinal);
+                    if (isPaid && restante > 0) {
+                      const txQuit = { id: quitId, tipo: 'ENTRADA', data: getTodayISO(), categoria: 'Quitação de Saldo', descricao: `Quitação #${code} - ${obj.nomePassageiro}`, valor: restante, comNotaFiscal: false, pagoPorSocios: false };
+                      if (quitIdx >= 0) next[quitIdx] = { ...next[quitIdx], ...txQuit };
+                      else next = [txQuit, ...next];
+                    }
+                    return next;
+                  });
+
+                  // Cadastra cliente automaticamente se não existir
+                  const existsCli = clients.some(c => String(c.nome||'').trim().toLowerCase() === obj.nomePassageiro.toLowerCase());
+                  if (!existsCli) {
+                    setClients(prev => [{ id:`cli-${Date.now()}`, nome: obj.nomePassageiro, telefone: obj.telefone, cpf: obj.cpfCliente||'', temCredito: false }, ...prev]);
+                  }
+
+                  setEditingReservaId(null); setSelectedVoucherId(obj.id); setVouchersTab('VOUCHER'); showToast(`Voucher #${code} salvo e integrado ao CFO!`);
                 }});
               }} className="w-full py-3.5 rounded-full bg-[#5c3621] text-white font-black text-xs shadow-sm">💾 Salvar Voucher</button>
             </div>
@@ -996,7 +1126,31 @@
                           <div className="bg-amber-50 rounded-2xl p-2"><div className="text-[8px] font-black text-amber-800">SALDO</div><div className="text-xs font-black text-rose-600">{formatBRL(saldoVal)}</div></div>
                         </div>
                         <div className="grid grid-cols-2 gap-2">
-                          <button type="button" onClick={()=>openWhatsApp(activeVoucher.telefone, `🎫 *VOUCHER #${activeVoucher.codigoReserva} — TRILHO & CHARME*\n👤 *Passageiro:* ${activeVoucher.nomePassageiro}\n📅 *Data:* ${formatDateBR(activeVoucher.dataServico)} às ${activeVoucher.horaEmbarque}\n📍 *Origem:* ${activeVoucher.origem}\n🏁 *Destino:* ${activeVoucher.destino}`)} className="py-3 rounded-full bg-[#1db954] text-white font-black text-xs">📨 Enviar Whats</button>
+                          <button type="button" onClick={() => {
+                            const msg = [
+                              `🎫 *VOUCHER DE RESERVA — TRILHO & CHARME*`,
+                              `🏷️ *Código:* #${activeVoucher.codigoReserva}`,
+                              `━━━━━━━━━━━━━━━━━━━━`,
+                              `👤 *Passageiro:* ${activeVoucher.nomePassageiro}`,
+                              activeVoucher.cpfCliente ? `🪪 *CPF:* ${activeVoucher.cpfCliente}` : null,
+                              `🏷️ *Serviço:* ${srv.emoji} ${srv.label}`,
+                              `📅 *Data:* ${formatDateBR(activeVoucher.dataServico)} às *${activeVoucher.horaEmbarque}*`,
+                              `👥 *Qtd:* ${activeVoucher.pax} Pax • ${activeVoucher.malas} Malas`,
+                              activeVoucher.vooCia ? `✈️ *Voo:* ${activeVoucher.vooCia}` : null,
+                              `🚗 *Veículo:* ${activeVoucher.veiculoSolicitado || 'Sedan'}`,
+                              `📍 *Embarque:* ${activeVoucher.origem}`,
+                              `🏁 *Destino:* ${activeVoucher.destino}`,
+                              activeVoucher.observacoes ? `📝 *Obs:* ${activeVoucher.observacoes}` : null,
+                              `💰 *RESUMO FINANCEIRO:*`,
+                              isPaid
+                                ? `• *Status:* ✅ Quitado`
+                                : `• *Total:* ${formatBRL(activeVoucher.valorTotal)} | *Sinal:* ${formatBRL(activeVoucher.valorSinal)} | *Saldo:* ${formatBRL(saldoVal)}`,
+                              `━━━━━━━━━━━━━━━━━━━━`,
+                              `🛡️ *TRILHO & CHARME MOBILIDADE VIP*`,
+                              `CNPJ: 54.201.522/0001-80 • Credenciada Cadastur 🚂🍷`
+                            ].filter(Boolean).join('\n');
+                            openWhatsApp(activeVoucher.telefone, msg);
+                          }} className="py-3 rounded-full bg-[#1db954] text-white font-black text-xs">📨 Enviar Whats</button>
                           <button type="button" onClick={()=>openOfficialVoucherPdf(activeVoucher)} className="py-3 rounded-full bg-[#0f172a] text-white font-black text-xs">🖨️ Gerar PDF</button>
                         </div>
                         <a href={buildGoogleCalendarUrl(activeVoucher)} target="_blank" rel="noopener noreferrer" className="w-full py-3 rounded-full bg-[#1a73e8] text-white font-black text-xs flex items-center justify-center">
@@ -1496,31 +1650,66 @@
                 <div className="text-xs font-bold">{partialSettleModal.label}</div>
                 <input type="text" inputMode="decimal" value={partialSettleModal.inputValor} onChange={e=>setPartialSettleModal({...partialSettleModal,inputValor:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3 py-2 text-sm font-black" />
                 <div className="grid grid-cols-2 gap-2">
-                  <button onClick={()=>setPartialSettleModal(null)} className="py-2 rounded-full bg-slate-100 text-xs font-black">Cancelar</button>
-                  <button onClick={()=>{
-                    const val = parseMoney(partialSettleModal.inputValor); if(val<=0) return;
-                    if(partialSettleModal.mode==='RECEBER') {
-                      setReservas(prev=>prev.map(r=>r.id===partialSettleModal.reservaId?{...r, valorSinal:parseMoney(r.valorSinal)+val, statusSaldoCliente: parseMoney(r.valorSinal)+val>=parseMoney(r.valorTotal)?'Pago':'Pendente'}:r));
-                      setTransactions(prev=>[{id:`tx-${Date.now()}`,tipo:'ENTRADA',data:getTodayISO(),categoria:'Quitação de Saldo',descricao:`Baixa ${partialSettleModal.label}`,valor:val}, ...prev]);
+                  <button type="button" onClick={()=>setPartialSettleModal(null)} className="py-2.5 rounded-full bg-slate-100 text-slate-700 font-black text-xs">Cancelar</button>
+                  <button type="button" onClick={()=>{
+                    const val = parseMoney(partialSettleModal.inputValor);
+                    if(val<=0){ showToast('Informe um valor válido.','error'); return; }
+                    if(partialSettleModal.mode==='RECEBER'){
+                      const r = reservas.find(x=>x.id===partialSettleModal.reservaId);
+                      if(r){
+                        const total = parseMoney(r.valorTotal);
+                        const novoSinal = Math.min(total, parseMoney(r.valorSinal)+val);
+                        const quitou = novoSinal >= total - 0.01;
+                        setReservas(prev=>prev.map(it=>it.id===r.id?{...it,valorSinal:quitou?total:novoSinal,statusSaldoCliente:quitou?'Pago':'Pendente'}:it));
+                        setTransactions(prev=>[{id:`tx-quit-${r.codigoReserva}-${Date.now()}`,tipo:'ENTRADA',data:getTodayISO(),categoria:quitou?'Quitação de Saldo':'Sinal Serviços',descricao:quitou?`Quitação #${r.codigoReserva} - ${r.nomePassageiro}`:`Baixa Parcial #${r.codigoReserva} - ${r.nomePassageiro}`,valor:val},...prev]);
+                        showToast(quitou?'Recebimento quitado!':'Baixa parcial lançada!');
+                      }
                     } else {
-                      setTransactions(prev=>[{id:`tx-${Date.now()}`,tipo:'SAIDA',data:getTodayISO(),categoria:'Motorista terceirizado',descricao:`Repasse ${partialSettleModal.label}`,valor:val}, ...prev]);
+                      const {reservaId, alocKey} = partialSettleModal;
+                      setReservas(prev=>prev.map(it=>it.id!==reservaId?it:{...it,alocacoes:(it.alocacoes||[]).map((a,idx)=>{
+                        const k = `${it.id}::${a.id||idx}`;
+                        if(k!==alocKey) return a;
+                        const totalRep = parseMoney(a.valorRepasse);
+                        const novoPago = Math.min(totalRep, parseMoney(a.valorPago)+val);
+                        const quitou = novoPago >= totalRep - 0.01;
+                        return {...a, valorPago:quitou?totalRep:novoPago, statusPagamento:quitou?'Pago':'Pendente'};
+                      })}));
+                      setTransactions(prev=>[{id:`tx-repasse-${Date.now()}`,tipo:'SAIDA',data:getTodayISO(),categoria:'Motorista terceirizado',descricao:`Repasse ${partialSettleModal.label}`,valor:val},...prev]);
+                      showToast('Pagamento ao motorista lançado!');
                     }
-                    setPartialSettleModal(null); showToast('Baixa registrada no caixa!');
-                  }} className="py-2 rounded-full bg-[#0f5c47] text-white text-xs font-black">Confirmar</button>
+                    setPartialSettleModal(null);
+                  }} className={`py-2.5 rounded-full text-white font-black text-xs ${partialSettleModal.mode==='RECEBER'?'bg-[#0f5c47]':'bg-[#5c3621]'}`}>Confirmar Baixa</button>
                 </div>
               </div>
             </div>
           )}
 
-          {editingTxModal && (
+          {selectedLeadMinuta && (
             <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-              <div className="bg-white rounded-3xl p-4 max-w-sm w-full space-y-2.5 shadow-2xl">
-                <div className="font-black text-xs uppercase">✏️ Editar Lançamento</div>
-                <input type="text" value={editingTxModal.descricao||''} onChange={e=>setEditingTxModal({...editingTxModal,descricao:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3 py-2 text-xs font-bold" />
-                <input type="text" inputMode="decimal" value={editingTxModal.valor} onChange={e=>setEditingTxModal({...editingTxModal,valor:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3 py-2 text-xs font-bold" />
+              <div className="bg-white rounded-3xl p-4 max-w-md w-full space-y-3 shadow-2xl max-h-[85vh] overflow-y-auto">
+                <div className="flex items-center justify-between">
+                  <span className="font-black text-sm text-slate-900">{selectedLeadMinuta.nomeCliente}</span>
+                  <button type="button" onClick={()=>setSelectedLeadMinuta(null)} className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center"><X className="w-4 h-4" /></button>
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {['Aguardando', 'Follow-up', 'Vendidos', 'Não Fechados'].map(st => (
+                    <button key={st} type="button" onClick={() => {
+                      if (st === 'Vendidos') {
+                        handleConvertLeadToVoucher(selectedLeadMinuta);
+                      } else {
+                        setLeads(prev => prev.map(l => l.id === selectedLeadMinuta.id ? { ...l, status: st } : l));
+                        setSelectedLeadMinuta({ ...selectedLeadMinuta, status: st });
+                        showToast(`Status alterado para ${st}!`);
+                      }
+                    }} className={`py-2 rounded-full text-[10px] font-black ${(selectedLeadMinuta.status || 'Aguardando') === st ? 'bg-[#0f5c47] text-white' : 'bg-slate-100 text-slate-700'}`}>
+                      {st === 'Vendidos' ? '✅ Fechou! Gerar Voucher' : st}
+                    </button>
+                  ))}
+                </div>
+                <textarea readOnly rows={8} value={selectedLeadMinuta.minutaTexto || buildOrcamentoText(selectedLeadMinuta)} className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 text-[11px] font-mono text-slate-700" />
                 <div className="grid grid-cols-2 gap-2">
-                  <button onClick={()=>setEditingTxModal(null)} className="py-2 rounded-full bg-slate-100 text-xs font-black">Cancelar</button>
-                  <button onClick={()=>{ setTransactions(prev=>prev.map(t=>t.id===editingTxModal.id?{...editingTxModal,valor:parseMoney(editingTxModal.valor)}:t)); setEditingTxModal(null); showToast('Atualizado!'); }} className="py-2 rounded-full bg-[#c27816] text-white text-xs font-black">Salvar</button>
+                  <button type="button" onClick={()=>openWhatsApp(selectedLeadMinuta.whatsapp, selectedLeadMinuta.minutaTexto || buildOrcamentoText(selectedLeadMinuta))} className="py-3 rounded-full bg-[#1db954] text-white font-black text-xs">📲 Enviar WhatsApp</button>
+                  <button type="button" onClick={()=>askConfirm({ title:'Excluir Orçamento', message:`Excluir orçamento de ${selectedLeadMinuta.nomeCliente}?`, confirmLabel:'Sim, excluir', onConfirm:()=>{ setLeads(prev=>prev.filter(l=>l.id!==selectedLeadMinuta.id)); setSelectedLeadMinuta(null); showToast('Orçamento excluído.'); } })} className="py-3 rounded-full bg-rose-50 text-rose-600 font-black text-xs">🗑️ Excluir</button>
                 </div>
               </div>
             </div>
