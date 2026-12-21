@@ -58,6 +58,7 @@
 
     const CFO_CATEGORIES_ENTRADA = ['Transfer In/Out', 'Sinal Serviços', 'Quitação de Saldo', 'Citytur', 'App', 'Antecipação', 'Outras Receitas'];
     const CFO_CATEGORIES_SAIDA = ['Motorista terceirizado', 'Combustíveis', 'Parcela Onix (Financiamento)', 'Tráfego Pago', 'Alimentação', 'Pedágio', 'Estacionamento / Aeroporto', 'Lavagem / Higienização', 'Seguro Veículo', 'IPVA e Impostos Veículos', 'Impostos Empresa', 'Taxas de Cartão / Maquininha', 'Outras despesas', 'Mkt', 'Pagamento de Empréstimo', 'Manutenção Veículo', 'Telefone', 'Reembolso Clientes', 'Aluguel', 'Comissão paga a terceiros', 'Pró-labore / Retirada Sócios', 'Despesas adm'];
+    const PAYMENT_METHODS = ['PIX', 'Cartão', 'Dinheiro', 'Link'];
 
     const DEFAULT_CAMPAIGNS = [{ id: 'cmp-1', nome: 'Instagram cód 01', verba: 56.92, tipoVigencia: 'CONTINUA', dataInicio: '2026-12-14', dataFim: '', ativa: false }];
     const DEFAULT_PACKAGES = [
@@ -112,6 +113,12 @@
     }
     async function copyToClipboard(text) { try { if (navigator.clipboard) { await navigator.clipboard.writeText(text); return true; } } catch(e){} return false; }
     function simplifyLocationForGroup(loc) { const raw = String(loc||'').trim(), low = raw.toLowerCase(); if (low.includes('aeroporto')||low.includes('poa')||low.includes('salgado filho')) return 'Aeroporto de Porto Alegre (POA)'; if (low.includes('canela')) return 'Hotel em Canela'; if (low.includes('bento')) return 'Bento Gonçalves'; if (low.includes('gramado')) return 'Hotel em Gramado'; return raw || 'Serra Gaúcha'; }
+    function timeToMinutes(t) {
+      if (!t || !String(t).includes(':')) return null;
+      const [h, m] = String(t).split(':').map(n => parseInt(n, 10));
+      if (Number.isNaN(h) || Number.isNaN(m)) return null;
+      return h * 60 + m;
+    }
     function cleanObsForDriver(obs) {
       if (!obs) return '';
       const parts = String(obs).split(/\s*•\s*/).map(p=>p.trim()).filter(p => {
@@ -414,6 +421,45 @@
         return res;
       };
 
+      const sendClientReceiptWhats = (r) => {
+        const srv = SERVICE_LABELS[r.tipoServico] || SERVICE_LABELS.IN;
+        const dataPgto = r.dataUltimoPagamento ? formatDateBR(r.dataUltimoPagamento) : formatDateBR(getTodayISO());
+        const forma = r.formaPagamento ? ` (${r.formaPagamento})` : '';
+        const msg = [
+          `🧾 *RECIBO DE QUITAÇÃO — TRILHO & CHARME*`,
+          `🏷️ *Reserva:* #${r.codigoReserva}`,
+          `━━━━━━━━━━━━━━━━━━━━`,
+          `👤 *Passageiro:* ${r.nomePassageiro}`,
+          `📅 *Serviço:* ${srv.emoji} ${srv.short} em ${formatDateBR(r.dataServico)}`,
+          `💰 *Valor Total:* ${formatBRL(r.valorTotal)}`,
+          `✅ *Status:* QUITADO em ${dataPgto}${forma}`,
+          `━━━━━━━━━━━━━━━━━━━━`,
+          `Agradecemos a preferência e confiança! 🚂🍷`,
+          `CNPJ: 54.201.522/0001-80 • Credenciada Cadastur`
+        ].join('\n');
+        openWhatsApp(r.telefone, msg);
+      };
+
+      const sendDriverReceiptWhats = (r, aloc) => {
+        const drvObj = drivers.find(d => d.id === aloc.motoristaId) || {};
+        const phone = aloc.motoristaTelefone || drvObj.telefone || '';
+        const dataPgto = aloc.dataPagamento ? formatDateBR(aloc.dataPagamento) : formatDateBR(getTodayISO());
+        const forma = aloc.formaPagamento ? ` (${aloc.formaPagamento})` : '';
+        const msg = [
+          `🧾 *COMPROVANTE DE REPASSE — TRILHO & CHARME*`,
+          `🏷️ *Reserva:* #${r.codigoReserva}`,
+          `━━━━━━━━━━━━━━━━━━━━`,
+          `🚘 *Motorista:* ${aloc.motoristaNome}`,
+          `👤 *Passageiro:* ${r.nomePassageiro}`,
+          `📅 *Data da Corrida:* ${formatDateBR(r.dataServico)} às ${r.horaEmbarque}`,
+          `💵 *Valor Pago:* ${formatBRL(aloc.valorPago || aloc.valorRepasse)}`,
+          `✅ *Status:* PAGO em ${dataPgto}${forma}`,
+          `━━━━━━━━━━━━━━━━━━━━`,
+          `Obrigado pela parceria! 🤝`
+        ].join('\n');
+        openWhatsApp(phone, msg);
+      };
+
       const handleConvertLeadToVoucher = (lead) => {
         askConfirm({
           title: 'Converter Lead em Voucher',
@@ -512,6 +558,38 @@
         };
       }, [reservas, clients]);
 
+      // Detecção de conflito de horário do motorista selecionado (< 3h no mesmo dia) — deve ficar antes do return condicional
+      const driverConflict = useMemo(() => {
+        const todayISO_ = getTodayISO(), amanhaISO_ = getOffsetISO(1), next7ISO_ = getOffsetISO(7);
+        const listAlocar = [...reservas].filter(r => {
+          if (alocarFilter==='HOJE' && r.dataServico!==todayISO_) return false;
+          if (alocarFilter==='AMANHA' && r.dataServico!==amanhaISO_) return false;
+          if (alocarFilter==='PROX7' && (r.dataServico<todayISO_||r.dataServico>next7ISO_)) return false;
+          if (alocarFilter==='DE_ATE') {
+            if (alocarStartDate && r.dataServico < alocarStartDate) return false;
+            if (alocarEndDate && r.dataServico > alocarEndDate) return false;
+          }
+          const hasMot = (r.alocacoes||[]).length>0;
+          if (alocarDriverStatus==='SEM_MOT' && hasMot) return false;
+          if (alocarDriverStatus==='COM_MOT' && !hasMot) return false;
+          return true;
+        }).sort((a,b)=>`${a.dataServico||''} ${a.horaEmbarque||''}`.localeCompare(`${b.dataServico||''} ${b.horaEmbarque||''}`));
+        const activeAl = listAlocar.find(r=>r.id===alocarSelectedReservaId) || listAlocar[0] || null;
+        if (!activeAl || !alocarForm.motoristaId) return null;
+        const targetMins = timeToMinutes(activeAl.horaEmbarque);
+        if (targetMins === null) return null;
+        for (const r of reservas) {
+          if (r.id === activeAl.id || r.dataServico !== activeAl.dataServico) continue;
+          const hasDrv = (r.alocacoes || []).some(a => a.motoristaId === alocarForm.motoristaId);
+          if (!hasDrv) continue;
+          const rMins = timeToMinutes(r.horaEmbarque);
+          if (rMins !== null && Math.abs(rMins - targetMins) < 180) {
+            return r;
+          }
+        }
+        return null;
+      }, [reservas, alocarFilter, alocarStartDate, alocarEndDate, alocarDriverStatus, alocarSelectedReservaId, alocarForm.motoristaId]);
+
       if (!isUnlocked) {
         const press = (d) => {
           if (pinInput.length >= 4) return;
@@ -569,6 +647,10 @@
         if (crmDateFilter==='PROX7' && (!d||d<todayISO||d>next7ISO)) return false;
         if (crmDateFilter==='MES' && !d.startsWith(todayISO.slice(0,7))) return false;
         if (crmDateFilter==='PROX30' && (!d||d<todayISO||d>next30ISO)) return false;
+        if (crmDateFilter==='DE_ATE') {
+          if (crmDateFrom && d < crmDateFrom) return false;
+          if (crmDateTo && d > crmDateTo) return false;
+        }
         const q = crmSearch.trim().toLowerCase();
         return !q || String(l.nomeCliente||'').toLowerCase().includes(q) || String(l.whatsapp||'').toLowerCase().includes(q);
       });
@@ -586,6 +668,10 @@
         if (alocarFilter==='HOJE' && r.dataServico!==todayISO) return false;
         if (alocarFilter==='AMANHA' && r.dataServico!==amanhaISO) return false;
         if (alocarFilter==='PROX7' && (r.dataServico<todayISO||r.dataServico>next7ISO)) return false;
+        if (alocarFilter==='DE_ATE') {
+          if (alocarStartDate && r.dataServico < alocarStartDate) return false;
+          if (alocarEndDate && r.dataServico > alocarEndDate) return false;
+        }
         const hasMot = (r.alocacoes||[]).length>0;
         if (alocarDriverStatus==='SEM_MOT' && hasMot) return false;
         if (alocarDriverStatus==='COM_MOT' && !hasMot) return false;
@@ -1251,6 +1337,11 @@
                   <option value="">-- Selecione o Motorista --</option>
                   {drivers.map(d=><option key={d.id} value={d.id}>{d.nome} ({d.veiculo||'Sedan'})</option>)}
                 </select>
+                {driverConflict && (
+                  <div className="bg-amber-50 border border-amber-300 rounded-2xl p-2.5 text-[10px] font-black text-amber-900">
+                    ⚠️ Atenção: este motorista já tem a corrida #{driverConflict.codigoReserva} ({driverConflict.nomePassageiro}) às {driverConflict.horaEmbarque} neste mesmo dia.
+                  </div>
+                )}
                 <input type="text" inputMode="decimal" value={alocarForm.valorRepasse} onChange={e=>setAlocarForm({...alocarForm,valorRepasse:e.target.value})} placeholder="200" className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-xs font-bold" />
                 <button type="button" onClick={()=>{
                   if(!activeAlocar) return;
@@ -1345,23 +1436,35 @@
               </div>
               {fluxoMode === 'RECEBER' ? receberList.map(r => {
                 const saldo = Math.max(0, parseMoney(r.valorTotal) - parseMoney(r.valorSinal));
+                const isPaid = r.statusSaldoCliente === 'Pago' || saldo <= 0;
                 return (
                   <div key={r.id} className="bg-white rounded-full px-3.5 py-2.5 shadow-sm flex items-center justify-between gap-2 text-xs">
                     <div className="min-w-0 truncate"><span className="font-black">{r.nomePassageiro}</span> <span className="text-[10px] text-slate-400">{formatShortDateBR(r.dataServico)}</span></div>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="font-black text-[#0f5c47]">{formatBRL(saldo)}</span>
-                      <button type="button" onClick={() => setPartialSettleModal({ mode:'RECEBER', reservaId:r.id, label:`#${r.codigoReserva} • ${r.nomePassageiro}`, inputValor:saldo.toFixed(2).replace('.',',') })} className="px-3 py-1.5 rounded-full bg-[#0f172a] text-white text-[10px] font-black">Baixar</button>
+                      {isPaid ? (<>
+                        <button type="button" onClick={() => sendClientReceiptWhats(r)} className="px-2.5 py-1.5 rounded-full bg-[#1db954] text-white text-[9px] font-black">Recibo</button>
+                        <button type="button" onClick={() => askConfirm({ title: 'Desfazer Baixa', message: `Voltar #${r.codigoReserva} (${r.nomePassageiro}) para Pendente?`, confirmLabel: 'Sim, desfazer', onConfirm: () => { setReservas(prev => prev.map(it => it.id === r.id ? { ...it, statusSaldoCliente: 'Pendente', valorSinal: 0 } : it)); showToast('Baixa desfeita! Voltou para Pendente.'); } })} className="px-2.5 py-1.5 rounded-full bg-rose-50 text-rose-600 text-[9px] font-black">Desfazer</button>
+                      </>) : (<>
+                        <span className="font-black text-[#0f5c47]">{formatBRL(saldo)}</span>
+                        <button type="button" onClick={() => setPartialSettleModal({ mode:'RECEBER', reservaId:r.id, label:`#${r.codigoReserva} • ${r.nomePassageiro}`, inputValor:saldo.toFixed(2).replace('.',','), data: getTodayISO(), forma: 'PIX' })} className="px-3 py-1.5 rounded-full bg-[#0f172a] text-white text-[10px] font-black">Baixar</button>
+                      </>)}
                     </div>
                   </div>
                 );
               }) : pagarMotItems.map(item => {
                 const rest = Math.max(0, parseMoney(item.alocacao.valorRepasse) - parseMoney(item.alocacao.valorPago));
+                const isPaid = item.alocacao.statusPagamento === 'Pago' || rest <= 0;
                 return (
                   <div key={item.key} className="bg-white rounded-3xl px-3.5 py-2.5 shadow-sm flex items-center justify-between gap-2 text-xs">
                     <div className="min-w-0"><div className="font-black truncate">{item.alocacao.motoristaNome}</div><div className="text-[10px] text-slate-400">#{item.reserva.codigoReserva} {item.reserva.nomePassageiro}</div></div>
                     <div className="flex items-center gap-1.5 shrink-0">
-                      <span className="font-black text-rose-600">{formatBRL(rest)}</span>
-                      <button type="button" onClick={() => setPartialSettleModal({ mode:'PAGAR', reservaId:item.reserva.id, alocKey:item.key, label:`${item.alocacao.motoristaNome} (#${item.reserva.codigoReserva})`, inputValor:rest.toFixed(2).replace('.',',') })} className="px-3 py-1.5 rounded-full bg-[#5c3621] text-white text-[10px] font-black">Pagar</button>
+                      {isPaid ? (<>
+                        <button type="button" onClick={() => sendDriverReceiptWhats(item.reserva, item.alocacao)} className="px-2.5 py-1.5 rounded-full bg-[#1db954] text-white text-[9px] font-black">Recibo</button>
+                        <button type="button" onClick={() => askConfirm({ title: 'Desfazer Pagamento', message: `Voltar repasse de ${item.alocacao.motoristaNome} (#${item.reserva.codigoReserva}) para Pendente?`, confirmLabel: 'Sim, desfazer', onConfirm: () => { setReservas(prev => prev.map(it => it.id !== item.reserva.id ? it : { ...it, alocacoes: (it.alocacoes||[]).map((a,idx) => (`${it.id}::${a.id||idx}` === item.key) ? { ...a, valorPago: 0, statusPagamento: 'Pendente' } : a) })); showToast('Pagamento desfeito!'); } })} className="px-2.5 py-1.5 rounded-full bg-rose-50 text-rose-600 text-[9px] font-black">Desfazer</button>
+                      </>) : (<>
+                        <span className="font-black text-rose-600">{formatBRL(rest)}</span>
+                        <button type="button" onClick={() => setPartialSettleModal({ mode:'PAGAR', reservaId:item.reserva.id, alocKey:item.key, label:`${item.alocacao.motoristaNome} (#${item.reserva.codigoReserva})`, inputValor:rest.toFixed(2).replace('.',','), data: getTodayISO(), forma: 'PIX' })} className="px-3 py-1.5 rounded-full bg-[#5c3621] text-white text-[10px] font-black">Pagar</button>
+                      </>)}
                     </div>
                   </div>
                 );
@@ -1578,6 +1681,33 @@
             </div>
           )}
 
+          {editingTxModal && (
+            <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+              <div className="bg-white rounded-3xl p-4 max-w-sm w-full space-y-3 shadow-2xl">
+                <div className="flex justify-between items-center">
+                  <span className="font-black text-xs uppercase">✏️ Editar Lançamento</span>
+                  <button onClick={()=>setEditingTxModal(null)} className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center"><X className="w-4 h-4" /></button>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" onClick={()=>setEditingTxModal({...editingTxModal, tipo:'ENTRADA', categoria: CFO_CATEGORIES_ENTRADA[0]})} className={`py-2 rounded-full text-xs font-black ${editingTxModal.tipo!=='SAIDA'?'bg-[#0f5c47] text-white':'bg-slate-100'}`}>+ Entrada</button>
+                  <button type="button" onClick={()=>setEditingTxModal({...editingTxModal, tipo:'SAIDA', categoria: CFO_CATEGORIES_SAIDA[0]})} className={`py-2 rounded-full text-xs font-black ${editingTxModal.tipo==='SAIDA'?'bg-rose-600 text-white':'bg-slate-100'}`}>- Saída</button>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <input type="date" value={editingTxModal.data||''} onChange={e=>setEditingTxModal({...editingTxModal, data:e.target.value})} className="bg-slate-50 border rounded-2xl px-3 py-2 text-xs font-bold" />
+                  <input type="text" inputMode="decimal" value={editingTxModal.valor||''} onChange={e=>setEditingTxModal({...editingTxModal, valor:e.target.value})} className="bg-slate-50 border rounded-2xl px-3 py-2 text-xs font-bold" />
+                </div>
+                <select value={editingTxModal.categoria||''} onChange={e=>setEditingTxModal({...editingTxModal, categoria:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3 py-2 text-xs font-bold">
+                  {(editingTxModal.tipo==='SAIDA'?CFO_CATEGORIES_SAIDA:CFO_CATEGORIES_ENTRADA).map(c=><option key={c} value={c}>{c}</option>)}
+                </select>
+                <input type="text" value={editingTxModal.descricao||''} onChange={e=>setEditingTxModal({...editingTxModal, descricao:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3 py-2 text-xs font-bold" />
+                <div className="grid grid-cols-2 gap-2">
+                  <button type="button" onClick={()=>askConfirm({ title:'Excluir Lançamento', message:`Excluir "${editingTxModal.descricao}"?`, confirmLabel:'Sim, excluir', onConfirm:()=>{ setTransactions(prev=>prev.filter(t=>t.id!==editingTxModal.id)); setEditingTxModal(null); showToast('Lançamento excluído!'); } })} className="py-2.5 rounded-full bg-rose-50 text-rose-600 font-black text-xs">Excluir</button>
+                  <button type="button" onClick={()=>{ const val=parseMoney(editingTxModal.valor); if(val<=0){ showToast('Valor inválido.','error'); return; } setTransactions(prev=>prev.map(t=>t.id===editingTxModal.id?{...editingTxModal, valor:val}:t)); setEditingTxModal(null); showToast('Lançamento atualizado!'); }} className="py-2.5 rounded-full bg-[#c27816] text-white font-black text-xs">Salvar</button>
+                </div>
+              </div>
+            </div>
+          )}
+
           {editingPackageModal && (
             <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
               <div className="bg-white rounded-3xl p-4 max-w-sm w-full space-y-3 shadow-2xl">
@@ -1676,9 +1806,23 @@
                 <div className="text-xs font-bold">{partialSettleModal.label}</div>
                 <input type="text" inputMode="decimal" value={partialSettleModal.inputValor} onChange={e=>setPartialSettleModal({...partialSettleModal,inputValor:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3 py-2 text-sm font-black" />
                 <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <label className="block text-[8px] font-black text-slate-400 uppercase mb-1">DATA</label>
+                    <input type="date" value={partialSettleModal.data || getTodayISO()} onChange={e=>setPartialSettleModal({...partialSettleModal,data:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-2.5 py-2 text-xs font-bold" />
+                  </div>
+                  <div>
+                    <label className="block text-[8px] font-black text-slate-400 uppercase mb-1">FORMA</label>
+                    <select value={partialSettleModal.forma || 'PIX'} onChange={e=>setPartialSettleModal({...partialSettleModal,forma:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-2.5 py-2 text-xs font-bold">
+                      {PAYMENT_METHODS.map(m => <option key={m} value={m}>{m}</option>)}
+                    </select>
+                  </div>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
                   <button type="button" onClick={()=>setPartialSettleModal(null)} className="py-2.5 rounded-full bg-slate-100 text-slate-700 font-black text-xs">Cancelar</button>
                   <button type="button" onClick={()=>{
                     const val = parseMoney(partialSettleModal.inputValor);
+                    const dataPgto = partialSettleModal.data || getTodayISO();
+                    const formaPgto = partialSettleModal.forma || 'PIX';
                     if(val<=0){ showToast('Informe um valor válido.','error'); return; }
                     if(partialSettleModal.mode==='RECEBER'){
                       const r = reservas.find(x=>x.id===partialSettleModal.reservaId);
@@ -1686,8 +1830,8 @@
                         const total = parseMoney(r.valorTotal);
                         const novoSinal = Math.min(total, parseMoney(r.valorSinal)+val);
                         const quitou = novoSinal >= total - 0.01;
-                        setReservas(prev=>prev.map(it=>it.id===r.id?{...it,valorSinal:quitou?total:novoSinal,statusSaldoCliente:quitou?'Pago':'Pendente'}:it));
-                        setTransactions(prev=>[{id:`tx-quit-${r.codigoReserva}-${Date.now()}`,tipo:'ENTRADA',data:getTodayISO(),categoria:quitou?'Quitação de Saldo':'Sinal Serviços',descricao:quitou?`Quitação #${r.codigoReserva} - ${r.nomePassageiro}`:`Baixa Parcial #${r.codigoReserva} - ${r.nomePassageiro}`,valor:val},...prev]);
+                        setReservas(prev=>prev.map(it=>it.id===r.id?{...it,valorSinal:quitou?total:novoSinal,statusSaldoCliente:quitou?'Pago':'Pendente',dataUltimoPagamento:dataPgto,formaPagamento:formaPgto}:it));
+                        setTransactions(prev=>[{id:`tx-quit-${r.codigoReserva}-${Date.now()}`,tipo:'ENTRADA',data:dataPgto,categoria:quitou?'Quitação de Saldo':'Sinal Serviços',descricao:`${quitou?'Quitação':'Baixa Parcial'} (${formaPgto}) #${r.codigoReserva} - ${r.nomePassageiro}`,valor:val},...prev]);
                         showToast(quitou?'Recebimento quitado!':'Baixa parcial lançada!');
                       }
                     } else {
@@ -1698,9 +1842,9 @@
                         const totalRep = parseMoney(a.valorRepasse);
                         const novoPago = Math.min(totalRep, parseMoney(a.valorPago)+val);
                         const quitou = novoPago >= totalRep - 0.01;
-                        return {...a, valorPago:quitou?totalRep:novoPago, statusPagamento:quitou?'Pago':'Pendente'};
+                        return {...a, valorPago:quitou?totalRep:novoPago, statusPagamento:quitou?'Pago':'Pendente', dataPagamento:dataPgto, formaPagamento:formaPgto};
                       })}));
-                      setTransactions(prev=>[{id:`tx-repasse-${Date.now()}`,tipo:'SAIDA',data:getTodayISO(),categoria:'Motorista terceirizado',descricao:`Repasse ${partialSettleModal.label}`,valor:val},...prev]);
+                      setTransactions(prev=>[{id:`tx-repasse-${Date.now()}`,tipo:'SAIDA',data:dataPgto,categoria:'Motorista terceirizado',descricao:`Repasse (${formaPgto}) ${partialSettleModal.label}`,valor:val},...prev]);
                       showToast('Pagamento ao motorista lançado!');
                     }
                     setPartialSettleModal(null);
