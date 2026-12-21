@@ -593,7 +593,15 @@
       }).sort((a,b)=>`${a.dataServico||''} ${a.horaEmbarque||''}`.localeCompare(`${b.dataServico||''} ${b.horaEmbarque||''}`));
       const activeAlocar = filteredAlocar.find(r=>r.id===alocarSelectedReservaId) || filteredAlocar[0] || null;
 
-      const matchFluxoDate = (iso) => !iso ? false : fluxoDateFilter==='HOJE' ? iso===todayISO : fluxoDateFilter==='AMANHA' ? iso===amanhaISO : fluxoDateFilter==='PROX7' ? (iso>=todayISO&&iso<=next7ISO) : true;
+      const matchFluxoDate = (iso) => {
+        if (!iso) return false;
+        if (fluxoStartDate || fluxoEndDate) {
+          if (fluxoStartDate && iso < fluxoStartDate) return false;
+          if (fluxoEndDate && iso > fluxoEndDate) return false;
+          return true;
+        }
+        return fluxoDateFilter==='HOJE' ? iso===todayISO : fluxoDateFilter==='AMANHA' ? iso===amanhaISO : fluxoDateFilter==='PROX7' ? (iso>=todayISO&&iso<=next7ISO) : true;
+      };
       const receberList = sortedReservasDesc.filter(r => (fluxoShowPaid || r.statusSaldoCliente!=='Pago') && matchFluxoDate(r.dataServico));
       const pagarMotItems = [];
       sortedReservasDesc.forEach(r => { if (!matchFluxoDate(r.dataServico)) return; (r.alocacoes||[]).forEach((a,idx) => { if (fluxoShowPaid || a.statusPagamento!=='Pago') pagarMotItems.push({ key: `${r.id}::${a.id||idx}`, reserva: r, alocacao: a }); }); });
@@ -1307,7 +1315,7 @@
                 </div>
                 <div className="grid grid-cols-4 gap-1">
                   {[{id:'HOJE',l:'Hoje'},{id:'AMANHA',l:'Amanhã'},{id:'PROX7',l:'Próx. 7d'},{id:'TODAS',l:'Todas'}].map(df => (
-                    <button key={df.id} type="button" onClick={() => setFluxoDateFilter(df.id)} className={`py-1.5 rounded-full text-[10px] font-black ${fluxoDateFilter === df.id ? 'bg-[#5c3621] text-white' : 'bg-slate-100 text-slate-600'}`}>{df.l}</button>
+                    <button key={df.id} type="button" onClick={() => { setFluxoDateFilter(df.id); setFluxoStartDate(''); setFluxoEndDate(''); }} className={`py-1.5 rounded-full text-[10px] font-black ${!fluxoStartDate && !fluxoEndDate && fluxoDateFilter === df.id ? 'bg-[#5c3621] text-white' : 'bg-slate-100 text-slate-600'}`}>{df.l}</button>
                   ))}
                 </div>
                 <div className="grid grid-cols-2 gap-2">
