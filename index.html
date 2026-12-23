@@ -41,10 +41,10 @@
     const Search = (p) => <Icon {...p} path={<><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></>} />;
     const Edit3 = (p) => <Icon {...p} path={<><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></>} />;
     const Trash2 = (p) => <Icon {...p} path={<><path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></>} />;
+    const X = (p) => <Icon {...p} path={<><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></>} />;
     const Lock = (p) => <Icon {...p} path={<><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></>} />;
     const Upload = (p) => <Icon {...p} path={<><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></>} />;
     const Copy = (p) => <Icon {...p} path={<><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></>} />;
-    const X = (p) => <Icon {...p} path={<><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></>} />;
 
     const GOOGLE_REVIEW_URL = 'https://g.page/r/CR3-B_ZaCU2PEBM/review';
     const CADASTUR_CERT_URL = 'https://drive.google.com/file/d/1HhMVgYyynyYHrfRv3tUTPNQ5qARiujNn/view?usp=drivesdk';
@@ -57,8 +57,30 @@
     };
 
     const CFO_CATEGORIES_ENTRADA = ['Transfer In/Out', 'Sinal Serviços', 'Quitação de Saldo', 'Citytur', 'App', 'Antecipação', 'Outras Receitas'];
-    const CFO_CATEGORIES_SAIDA = ['Motorista terceirizado', 'Combustíveis', 'Parcela Onix (Financiamento)', 'Tráfego Pago', 'Alimentação', 'Pedágio', 'Estacionamento / Aeroporto', 'Lavagem / Higienização', 'Seguro Veículo', 'IPVA e Impostos Veículos', 'Impostos Empresa', 'Taxas de Cartão / Maquininha', 'Outras despesas', 'Mkt', 'Pagamento de Empréstimo', 'Manutenção Veículo', 'Telefone', 'Reembolso Clientes', 'Aluguel', 'Comissão paga a terceiros', 'Pró-labore / Retirada Sócios', 'Despesas adm'];
-    const PAYMENT_METHODS = ['PIX', 'Cartão', 'Dinheiro', 'Link'];
+    const CFO_CATEGORIES_SAIDA = [
+      'Motorista terceirizado',
+      'Combustíveis',
+      'Parcela Onix (Financiamento)',
+      'Tráfego Pago',
+      'Alimentação',
+      'Pedágio',
+      'Estacionamento / Aeroporto',
+      'Lavagem / Higienização',
+      'Seguro Veículo',
+      'IPVA e Impostos Veículos',
+      'Impostos Empresa',
+      'Taxas de Cartão / Maquininha',
+      'Outras despesas',
+      'Mkt',
+      'Pagamento de Empréstimo',
+      'Manutenção Veículo',
+      'Telefone',
+      'Reembolso Clientes',
+      'Aluguel',
+      'Comissão paga a terceiros',
+      'Pró-labore / Retirada Sócios',
+      'Despesas adm'
+    ];
 
     const DEFAULT_CAMPAIGNS = [{ id: 'cmp-1', nome: 'Instagram cód 01', verba: 56.92, tipoVigencia: 'CONTINUA', dataInicio: '2026-12-14', dataFim: '', ativa: false }];
     const DEFAULT_PACKAGES = [
@@ -71,9 +93,12 @@
       { id: 'drv-1', nome: 'Lázaro Fernando', telefone: '5193545561', pix: '', veiculo: 'Onix Sedan', placa: 'TCJ3B60' },
       { id: 'drv-2', nome: 'Airton', telefone: '5496215429', pix: '', veiculo: 'Sedan', placa: 'JBA2C60' }
     ];
+
+    const TPL_1_TEXTO = 'Olá, {{nome}}! ✨ Aqui é o(a) {{motorista}} da Trilho & Charme.\n\n{{intro_motorista}}\n\n🚗 *Tipo de Veículo:* {{tipo_veiculo}}\n🚙 *Modelo:* {{modelo_veiculo}}\n🔖 *Placa:* *{{placa}}*\n📅 *Data e Horário:* {{data}} às *{{horario}}*\n📍 *Embarque:* {{origem}}\n🏁 *Destino:* {{destino}}\n{{obs}}\n\n{{rodape_motorista}}';
+
     const DEFAULT_TEMPLATES = [
       { id: 'tpl-0', titulo: '0. Boas-vindas Gaúcha', destino: 'CLIENTE', texto: 'Sejam bem-vindos a nossa terra, {{nome}}!\n\nBem-vindos ao lugar que se fala "bah" e "tchê"... Ao lugar que se toma chimarrão com qualquer temperatura e onde o churrasco manda! 🧉🥩\n\nBem-vindos ao falar cantado... Ao ouvir em todo lugar: "Tu vai, tu foi, tu vem?" 😅\n\nBem-vindos a uma mistura de sotaques, onde imigrantes italianos e alemães ainda preservam seus costumes, seu jeito de viver e amam suas raízes! ❤️\n\nÉ com essa alegria que a Trilho & Charme agradece por nos escolher.\n\nQue vocês tenham dias radiantes e muito felizes por aqui. Contem conosco na IDA e na sua volta! E para os outros dias que estiverem por aqui, também contem conosco. 🙏🏼\n\nBoa viagem para a Serra Gaúcha. Que o transfer de vocês seja tranquilo e leve!\n\nAbraços,\n\nEquipe Trilho & Charme 🚂🍷' },
-      { id: 'tpl-1', titulo: '1. Apresentação do Motorista (Inteligente)', destino: 'MOTORISTA', texto: 'Olá, {{nome}}! ✨ Aqui é o(a) {{motorista}} da Trilho & Charme.\n\nPassando para confirmar que serei o seu motorista responsável pelo trajeto até a Serra Gaúcha. Faremos uma viagem segura e muito tranquila! 🚗🏔️\n\n🚗 *Tipo de Veículo:* {{tipo_veiculo}}\n🚙 *Modelo:* {{modelo_veiculo}}\n🔖 *Placa:* *{{placa}}*\n📅 *Data e Horário:* {{data}} às *{{horario}}*\n📍 *Embarque:* {{origem}}\n🏁 *Destino:* {{destino}}\n{{obs}}\n\nPor gentileza, peço apenas que me avise no momento em que estiver embarcando no voo. Assim, consigo monitorar tudo em tempo real e estar a postos no momento exato do seu desembarque. ✈️\n\nExcelente voo e até breve! 🌟' },
+      { id: 'tpl-1', titulo: '1. Apresentação do Motorista (Inteligente)', destino: 'MOTORISTA', texto: TPL_1_TEXTO },
       { id: 'tpl-2', titulo: '2. Chegada Tempo Bom (p/ Mot. encaminhar)', destino: 'MOTORISTA', texto: 'Olá, {{nome}}! Sejam muito bem-vindos a Porto Alegre! 🧉\n\nSeu motorista executivo *{{motorista}}* ({{tipo_veiculo}} • Modelo *{{modelo_veiculo}}* • Placa *{{placa}}*) aguarda vocês.\n\nNosso ponto de encontro será no canteiro central, em frente à Porta 3. 📍 (Basta atravessar a área dos táxis).\n\nPara otimizarmos o embarque, peço que me avise:\n\n1️⃣ O voo pousou 🛬\n\n2️⃣ Estamos com as malas 🧳\n\nAssim que avisarem das malas, vou imediatamente para a Porta 3 receber vocês. Fico no aguardo! 🤗🚗' },
       { id: 'tpl-3', titulo: '3. Chegada Com Chuva (p/ Mot. encaminhar)', destino: 'MOTORISTA', texto: 'Olá, {{nome}}! Sejam muito bem-vindos a Porto Alegre! 🌧️\n\nSeu motorista executivo *{{motorista}}* ({{tipo_veiculo}} • Modelo *{{modelo_veiculo}}* • Placa *{{placa}}*) aguarda vocês.\n\nPara o total conforto de vocês neste dia de chuva, nosso encontro será na Porta 5 (2º andar), pois é um local 100% coberto. ☔🛗\n\nPara agilizar, peço que me avise:\n\n1️⃣ O voo pousou 🛬\n\n2️⃣ Estamos com as malas 🧳\n\nAssim que avisarem das malas, subo imediatamente para a Porta 5. Fico no aguardo! 🥰🚗' },
       { id: 'tpl-4', titulo: '4. Cobrança de Saldo', destino: 'CLIENTE', texto: 'Olá, *{{nome}}*! ✨ Tudo bem?\n\nPassando para lembrar do saldo pendente referente à reserva *#{{codigo}}* ({{data}}), no valor de *{{saldo}}*.\n\n🔑 *Chave PIX (CNPJ) — Toque e segure para copiar:*\n54.201.522/0001-80\n\n👤 Gustavo Pereira de Souza • InfinitePay\n\nAssim que realizar a transferência, nos envie o comprovante por aqui para emitirmos seu recibo de quitação! 🚂🍷' },
@@ -81,7 +106,7 @@
       { id: 'tpl-6', titulo: '6. Dados do Transfer (Volta - Inteligente)', destino: 'CLIENTE', texto: '🔴 *CONFIRMAÇÃO DE TRANSFER OUT (RETORNO) — TRILHO & CHARME*\n🔖 *Reserva:* #{{codigo}}\n\n👤 *Passageiro:* {{nome}}\n📅 *Data e Horário de Saída do Hotel:* {{data}} às *{{horario}}*\n✈️ *Voo:* {{voo}}\n📍 *Embarque:* {{origem}}\n🏁 *Destino:* {{destino}}\n🚘 *Motorista:* {{motorista}} ({{telefone_motorista}})\n🚗 *Tipo:* {{tipo_veiculo}} • *Modelo:* {{modelo_veiculo}} • *Placa:* *{{placa}}*\n{{obs}}\n\n⏰ *Atenção:* O horário acima refere-se à saída da sua hospedagem. Pedimos pontualidade no lobby! 🚂🍷' },
       { id: 'tpl-7', titulo: '7. Transfer Interno (Na Cidade)', destino: 'CLIENTE', texto: '🟢 *TRANSFER EXECUTIVO INTERNO — TRILHO & CHARME*\n🔖 *Reserva:* #{{codigo}}\n\n👤 *Passageiro:* {{nome}}\n📅 *Data e Horário:* {{data}} às *{{horario}}*\n📍 *Origem:* {{origem}}\n🏁 *Destino:* {{destino}}\n🚘 *Motorista:* {{motorista}} ({{telefone_motorista}})\n🚗 *Tipo:* {{tipo_veiculo}} • *Modelo:* {{modelo_veiculo}} • *Placa:* *{{placa}}*\n{{obs}}\n\nQualquer alteração de horário, nos avise com antecedência! 🚂🍷' },
       { id: 'tpl-8a', titulo: '8A. Voucher p/ Motorista', destino: 'MOTORISTA', texto: '📋 *VOUCHER MOTORISTA — TRILHO & CHARME (#{{codigo}})*\n\n🚗 *VEÍCULO:* *{{modelo_veiculo}}* (Placa *{{placa}}*)\n📅 *Data:* {{data}} • ⏰ *{{horario}}*\n🏷️ *Serviço:* {{servico}}\n👤 *Passageiro:* {{nome}} ({{telefone}})\n👥 *Qtd:* {{pax}} Pax • {{malas}} Malas\n✈️ *Voo:* {{voo}}\n📍 *Origem:* {{origem}}\n🏁 *Destino:* {{destino}}\n💵 *Repasse Acordado:* {{repasse}}\n{{obs}}\n\nPor favor, confirme o recebimento desta escala! 🤝' },
-      { id: 'tpl-8b', titulo: '8B. Msg p/ Motorista Encaminhar', destino: 'MOTORISTA', texto: 'Olá, *{{nome}}*! 🚘✨\n\nAqui é *{{motorista}}*, seu motorista executivo da *TRILHO & CHARME* ({{tipo_veiculo}} • Modelo *{{modelo_veiculo}}* • Placa *{{placa}}*).\n\nJá estou confirmando nosso atendimento de *{{data}} às {{horario}}* saindo de *{{origem}}* com destino a *{{destino}}*. Qualquer dúvida estou à disposição por aqui! 🚂🍷' },
+      { id: 'tpl-8b', titulo: '8B. Msg p/ Motorista Encaminhar', destino: 'MOTORISTA', texto: TPL_1_TEXTO },
       { id: 'tpl-9', titulo: '9. Avaliação (Pós-Transfer)', destino: 'CLIENTE', texto: `Olá, *{{nome}}*! ✨ Esperamos que o retorno tenha sido excelente e que vocês tenham levado lembranças incríveis da Serra Gaúcha!\n\nFoi uma honra atender vocês pela *TRILHO & CHARME*. Se puder nos ajudar deixando uma avaliação de 5 estrelas no nosso Google, fortalece muito o nosso trabalho:\n\n⭐ ${GOOGLE_REVIEW_URL}\n\nMuito obrigado e até a próxima viagem! 🚂🍷` },
       { id: 'tpl-10', titulo: '10. Lembrete Véspera de Embarque', destino: 'CLIENTE', texto: 'Olá, *{{nome}}*! ✨ Passando para lembrar que amanhã (*{{data}} às {{horario}}*) nosso motorista executivo *{{motorista}}* ({{tipo_veiculo}} • Modelo *{{modelo_veiculo}}* • Placa *{{placa}}*) estará aguardando vocês em *{{origem}}*.\n{{obs}}\n\nDesejamos uma ótima viagem! 🚂🍷' },
       { id: 'tpl-11', titulo: '11. Oferta City Tour / Passeios', destino: 'CLIENTE', texto: 'Olá, *{{nome}}*! ✨ Como você já tem transfer garantido com a *TRILHO & CHARME*, liberamos uma condição especial para seus passeios privativos na Serra:\n\n🌲 *City Tour Gramado & Canela Privativo:* R$ 350,00 (carro exclusivo para sua família)\n🍷 *Tour Vale dos Vinhedos Privativo:* R$ 450,00\n\nSem pressa de excursão e com roteiro personalizado no seu ritmo! Quer reservar alguma data? 🚂🍷' }
@@ -101,24 +126,18 @@
     function sanitizePhone(phone) { const d = String(phone||'').replace(/\D/g,''); if (!d) return ''; if (d.startsWith('55') && d.length>=12) return d; return (d.length===10||d.length===11) ? `55${d}` : d; }
     function buildWhatsAppUrl(phone, text) {
       const cp = sanitizePhone(phone);
-      const isAndroid = /Android/i.test(navigator.userAgent);
-      const encoded = encodeURIComponent(text||'');
-      if (isAndroid) return cp ? `whatsapp://send?phone=${cp}&text=${encoded}` : `whatsapp://send?text=${encoded}`;
-      return cp ? `https://wa.me/${cp}?text=${encoded}` : `https://wa.me/?text=${encoded}`;
+      const isAndroid = /android/i.test(navigator.userAgent || '');
+      if (isAndroid) {
+        return cp ? `whatsapp://send?phone=${cp}&text=${encodeURIComponent(text||'')}` : `whatsapp://send?text=${encodeURIComponent(text||'')}`;
+      }
+      return cp ? `https://wa.me/${cp}?text=${encodeURIComponent(text||'')}` : `https://wa.me/?text=${encodeURIComponent(text||'')}`;
     }
     function openWhatsApp(phone, text) {
       const url = buildWhatsAppUrl(phone, text);
-      if (/Android/i.test(navigator.userAgent)) { window.location.href = url; return; }
       if (!window.open(url, '_blank', 'noopener,noreferrer')) window.location.href = url;
     }
     async function copyToClipboard(text) { try { if (navigator.clipboard) { await navigator.clipboard.writeText(text); return true; } } catch(e){} return false; }
     function simplifyLocationForGroup(loc) { const raw = String(loc||'').trim(), low = raw.toLowerCase(); if (low.includes('aeroporto')||low.includes('poa')||low.includes('salgado filho')) return 'Aeroporto de Porto Alegre (POA)'; if (low.includes('canela')) return 'Hotel em Canela'; if (low.includes('bento')) return 'Bento Gonçalves'; if (low.includes('gramado')) return 'Hotel em Gramado'; return raw || 'Serra Gaúcha'; }
-    function timeToMinutes(t) {
-      if (!t || !String(t).includes(':')) return null;
-      const [h, m] = String(t).split(':').map(n => parseInt(n, 10));
-      if (Number.isNaN(h) || Number.isNaN(m)) return null;
-      return h * 60 + m;
-    }
     function cleanObsForDriver(obs) {
       if (!obs) return '';
       const parts = String(obs).split(/\s*•\s*/).map(p=>p.trim()).filter(p => {
@@ -130,6 +149,21 @@
       if (parts.length === 0) return '';
       return parts.map(p => `• ${p}`).join('\n');
     }
+    function buildFlightRadarUrl(vooStr) {
+      if (!vooStr) return '';
+      const raw = String(vooStr).toUpperCase().replace(/[^A-Z0-9\s]/g, ' ');
+      // Procura padrões de código de voo IATA (ex: LA3420, G31234, AD4567, JJ3420)
+      const match = raw.match(/\b([A-Z]{2}|G3|2Z|AD|LA|JJ|AZ|TP|AF|KL|IB|AA|UA|DL)\s*(\d{2,4})\b/);
+      if (!match) return '';
+      const code = `${match[1]}${match[2]}`.toLowerCase();
+      return `https://www.flightradar24.com/data/flights/${code}`;
+    }
+    function formatFlightWithLink(vooStr) {
+      const clean = String(vooStr || '').trim();
+      if (!clean) return '';
+      const url = buildFlightRadarUrl(clean);
+      return url ? `${clean} (${url})` : clean;
+    }
     function generateReservaCode(list) {
       const used = new Set((list||[]).map(r=>String(r.codigoReserva||'')));
       for (let i=0;i<40;i++) { const c = `TC-${Math.floor(1000+Math.random()*8999)}`; if (!used.has(c)) return c; }
@@ -138,11 +172,16 @@
     function subtractFourHoursFromTime(timeStr) {
       if (!timeStr || !String(timeStr).includes(':')) return '12:00';
       const [hhStr, mmStr] = String(timeStr).split(':');
-      const hh = parseInt(hhStr, 10);
-      const mm = parseInt(mmStr, 10);
+      const hh = parseInt(hhStr, 10), mm = parseInt(mmStr, 10);
       if (Number.isNaN(hh) || Number.isNaN(mm)) return timeStr;
       const totalMins = (hh * 60 + mm - 240 + 1440) % 1440;
       return `${String(Math.floor(totalMins / 60)).padStart(2, '0')}:${String(totalMins % 60).padStart(2, '0')}`;
+    }
+    function timeToMinutes(t) {
+      if (!t || !String(t).includes(':')) return null;
+      const [hh, mm] = String(t).split(':').map(n => parseInt(n, 10));
+      if (Number.isNaN(hh) || Number.isNaN(mm)) return null;
+      return hh * 60 + mm;
     }
 
     function openOfficialVoucherPdf(v) {
@@ -171,16 +210,10 @@
       const fmt = (dt) => `${dt.getFullYear()}${String(dt.getMonth()+1).padStart(2,'0')}${String(dt.getDate()).padStart(2,'0')}T${String(dt.getHours()).padStart(2,'0')}${String(dt.getMinutes()).padStart(2,'0')}00`;
       const gcalTitle = `${srv.emoji} ${srv.label} - ${v.nomePassageiro} (${v.pax} Pax) (#${v.codigoReserva})`;
       const gcalDetails = [
-        `Reserva: #${v.codigoReserva}`,
-        `Serviço: ${srv.emoji} ${srv.label}`,
-        `Passageiro: ${v.nomePassageiro}`,
-        `Passageiros: ${v.pax} Pax • ${v.malas} Mala(s)`,
-        v.telefone ? `Telefone: ${v.telefone}` : null,
-        `Veículo: ${v.veiculoSolicitado || 'Sedan'}`,
-        v.vooCia ? `Voo: ${v.vooCia}` : null,
-        `Origem: ${v.origem}`,
-        `Destino: ${v.destino}`,
-        v.observacoes ? `Obs: ${v.observacoes}` : null
+        `Reserva: #${v.codigoReserva}`, `Serviço: ${srv.emoji} ${srv.label}`, `Passageiro: ${v.nomePassageiro}`,
+        `Passageiros: ${v.pax} Pax • ${v.malas} Mala(s)`, v.telefone ? `Telefone: ${v.telefone}` : null,
+        `Veículo: ${v.veiculoSolicitado || 'Sedan'}`, v.vooCia ? `Voo: ${v.vooCia}` : null,
+        `Origem: ${v.origem}`, `Destino: ${v.destino}`, v.observacoes ? `Obs: ${v.observacoes}` : null
       ].filter(Boolean).join('\n');
       return `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(gcalTitle)}&dates=${fmt(startDt)}/${fmt(endDt)}&location=${encodeURIComponent(v.origem || '')}&details=${encodeURIComponent(gcalDetails)}`;
     }
@@ -206,6 +239,7 @@
       const [confirmModal, setConfirmModal] = useState(null);
       const [partialSettleModal, setPartialSettleModal] = useState(null);
       const [editingTxModal, setEditingTxModal] = useState(null);
+      const [editingAlocModal, setEditingAlocModal] = useState(null);
 
       const [marcoZero, setMarcoZero] = useState({ verba: 16687.06, faturamento: 230795.1 });
       const [cfoMarcoZero, setCfoMarcoZero] = useState({ label: 'Corte 01/10/2025', faturamentoExtra: 0, despesasExtra: 0 });
@@ -236,6 +270,7 @@
       const [crmDateTo, setCrmDateTo] = useState('');
       const [crmVehicleFilter, setCrmVehicleFilter] = useState('TODOS');
       const [selectedLeadMinuta, setSelectedLeadMinuta] = useState(null);
+      const [newCampaignModal, setNewCampaignModal] = useState(null);
       const [backupPasteText, setBackupPasteText] = useState('');
       const [editingTemplateModal, setEditingTemplateModal] = useState(null);
       const [editingPackageModal, setEditingPackageModal] = useState(null);
@@ -281,9 +316,7 @@
       const showToast = (msg, type = 'success') => { setToast({ msg, type }); setTimeout(() => setToast(null), 3200); };
       const askConfirm = (cfg) => setConfirmModal(cfg);
 
-      const saveLocal = (payload) => {
-        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(payload)); } catch(e) {}
-      };
+      const saveLocal = (payload) => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(payload)); } catch(e) {} };
       const applyPayload = (raw) => {
         if (!raw || typeof raw !== 'object') return;
         if (raw.systemPin) setSystemPin(String(raw.systemPin));
@@ -307,15 +340,68 @@
       }, []);
       useEffect(() => {
         if ('serviceWorker' in navigator) {
-          window.addEventListener('load', () => {
-            navigator.serviceWorker.register('./sw.js').catch(() => {});
-          });
+          window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
         }
       }, []);
       useEffect(() => {
         if (!isLoadedRef.current) return;
         saveLocal({ systemPin, reportPhone, cadasturUrl, marcoZero, cfoMarcoZero, campaigns, packages, drivers, clients, reservas, leads, transactions, templates, updatedAt: new Date().toISOString() });
       }, [systemPin, reportPhone, cadasturUrl, marcoZero, cfoMarcoZero, campaigns, packages, drivers, clients, reservas, leads, transactions, templates]);
+
+      const todayISO = getTodayISO(), amanhaISO = getOffsetISO(1), next7ISO = getOffsetISO(7), next30ISO = getOffsetISO(30);
+
+      const clientsWithAvailableCredit = useMemo(() => clients.filter(c => Boolean(c.temCredito) && (c.creditoStatus || 'DISPONIVEL') === 'DISPONIVEL' && (parseMoney(c.creditoValor) > 0 || Boolean(String(c.creditoDescricao||'').trim()))), [clients]);
+      const orcTotals = useMemo(() => {
+        const ida = parseMoney(orcForm.valorIda);
+        const volta = orcForm.tipoServico === 'IDA_VOLTA' ? parseMoney(orcForm.valorVolta) : 0;
+        const total = ida + volta;
+        const pct = Math.max(0, Math.min(100, Number(orcForm.sinalPct)||0));
+        const sinal = Number(((total*pct)/100).toFixed(2));
+        return { ida, volta, total, pct, sinal, restante: Math.max(0, Number((total-sinal).toFixed(2))) };
+      }, [orcForm]);
+
+      const voucherHeaderStats = useMemo(() => ({
+        servicos: reservas.length, pax: reservas.reduce((a,r)=>a+(Number(r.pax)||0),0), clientes: clients.length,
+        aCobrar: reservas.filter(r=>r.statusSaldoCliente!=='Pago').length,
+        semMotAmanhaCount: reservas.filter(r=>r.dataServico===amanhaISO && (r.alocacoes||[]).length===0).length,
+        pagarMotCount: reservas.reduce((a,r)=>a+(r.alocacoes||[]).filter(al=>al.statusPagamento!=='Pago').length,0)
+      }), [reservas, clients, amanhaISO]);
+
+      const filteredAlocar = useMemo(() => {
+        return [...reservas].filter(r => {
+          if (alocarFilter === 'DE_ATE' || alocarStartDate || alocarEndDate) {
+            if (alocarStartDate && r.dataServico < alocarStartDate) return false;
+            if (alocarEndDate && r.dataServico > alocarEndDate) return false;
+          } else {
+            if (alocarFilter==='HOJE' && r.dataServico!==todayISO) return false;
+            if (alocarFilter==='AMANHA' && r.dataServico!==amanhaISO) return false;
+            if (alocarFilter==='PROX7' && (r.dataServico<todayISO||r.dataServico>next7ISO)) return false;
+          }
+          const hasMot = (r.alocacoes||[]).length>0;
+          if (alocarDriverStatus==='SEM_MOT' && hasMot) return false;
+          if (alocarDriverStatus==='COM_MOT' && !hasMot) return false;
+          return true;
+        }).sort((a,b)=>`${a.dataServico||''} ${a.horaEmbarque||''}`.localeCompare(`${b.dataServico||''} ${b.horaEmbarque||''}`));
+      }, [reservas, alocarFilter, alocarStartDate, alocarEndDate, alocarDriverStatus, todayISO, amanhaISO, next7ISO]);
+
+      const activeAlocar = filteredAlocar.find(r=>r.id===alocarSelectedReservaId) || filteredAlocar[0] || null;
+
+      // Detecção de conflito de horário do motorista (ANTES do return condicional do PIN!)
+      const driverConflict = useMemo(() => {
+        if (!activeAlocar || !alocarForm.motoristaId) return null;
+        const targetMins = timeToMinutes(activeAlocar.horaEmbarque);
+        if (targetMins === null) return null;
+        for (const r of reservas) {
+          if (r.id === activeAlocar.id || r.dataServico !== activeAlocar.dataServico) continue;
+          const rMins = timeToMinutes(r.horaEmbarque);
+          if (rMins === null) continue;
+          const hasSameDrv = (r.alocacoes || []).some(a => a.motoristaId === alocarForm.motoristaId);
+          if (hasSameDrv && Math.abs(rMins - targetMins) < 180) {
+            return r;
+          }
+        }
+        return null;
+      }, [activeAlocar, alocarForm.motoristaId, reservas]);
 
       const handleDownloadJsonBackup = () => {
         const payload = { systemPin, reportPhone, cadasturUrl, marcoZero, cfoMarcoZero, campaigns, packages, drivers, clients, reservas, leads, transactions, templates, exportedAt: new Date().toISOString() };
@@ -339,15 +425,39 @@
         } catch(e) { showToast('JSON inválido.', 'error'); }
       };
 
-      const clientsWithAvailableCredit = useMemo(() => clients.filter(c => Boolean(c.temCredito) && (c.creditoStatus || 'DISPONIVEL') === 'DISPONIVEL' && (parseMoney(c.creditoValor) > 0 || Boolean(String(c.creditoDescricao||'').trim()))), [clients]);
-      const orcTotals = useMemo(() => {
-        const ida = parseMoney(orcForm.valorIda);
-        const volta = orcForm.tipoServico === 'IDA_VOLTA' ? parseMoney(orcForm.valorVolta) : 0;
-        const total = ida + volta;
-        const pct = Math.max(0, Math.min(100, Number(orcForm.sinalPct)||0));
-        const sinal = Number(((total*pct)/100).toFixed(2));
-        return { ida, volta, total, pct, sinal, restante: Math.max(0, Number((total-sinal).toFixed(2))) };
-      }, [orcForm]);
+      const sendClientReceiptWhats = (r) => {
+        const srv = SERVICE_LABELS[r.tipoServico] || SERVICE_LABELS.IN;
+        const msg = [
+          `🧾 *RECIBO DE QUITAÇÃO — TRILHO & CHARME*`,
+          `🏷️ *Reserva:* #${r.codigoReserva}`,
+          `━━━━━━━━━━━━━━━━━━━━`,
+          `👤 *Passageiro:* ${r.nomePassageiro}`,
+          `📅 *Serviço:* ${srv.emoji} ${srv.short} em ${formatDateBR(r.dataServico)}`,
+          `💰 *Valor Total:* ${formatBRL(r.valorTotal)}`,
+          `✅ *Status:* QUITADO em ${formatDateBR(r.dataUltimoPagamento || getTodayISO())} (${r.formaPagamento || 'PIX'})`,
+          `━━━━━━━━━━━━━━━━━━━━`,
+          `Agradecemos a preferência e confiança! 🚂🍷`,
+          `CNPJ: 54.201.522/0001-80 • Credenciada Cadastur`
+        ].join('\n');
+        openWhatsApp(r.telefone, msg);
+      };
+
+      const sendDriverReceiptWhats = (r, aloc) => {
+        const drvObj = drivers.find(d => d.id === aloc.motoristaId) || {};
+        const msg = [
+          `🧾 *COMPROVANTE DE REPASSE — TRILHO & CHARME*`,
+          `🏷️ *Reserva:* #${r.codigoReserva}`,
+          `━━━━━━━━━━━━━━━━━━━━`,
+          `🚘 *Motorista:* ${aloc.motoristaNome}`,
+          `👤 *Passageiro:* ${r.nomePassageiro}`,
+          `📅 *Data da Corrida:* ${formatDateBR(r.dataServico)} às ${r.horaEmbarque}`,
+          `💵 *Valor Pago:* ${formatBRL(aloc.valorPago || aloc.valorRepasse)}`,
+          `✅ *Status:* PAGO em ${formatDateBR(aloc.dataPagamento || getTodayISO())} (${aloc.formaPagamento || 'PIX'})`,
+          `━━━━━━━━━━━━━━━━━━━━`,
+          `Obrigado pela parceria! 🤝`
+        ].join('\n');
+        openWhatsApp(aloc.motoristaTelefone || drvObj.telefone || '', msg);
+      };
 
       const buildOrcamentoText = (form) => {
         const ida = parseMoney(form.valorIda);
@@ -405,59 +515,47 @@
         const drvObj = drivers.find(d => d.id === firstAloc.motoristaId) || {};
         const srv = SERVICE_LABELS[reserva.tipoServico] || SERVICE_LABELS.IN;
         const saldo = Math.max(0, parseMoney(reserva.valorTotal) - parseMoney(reserva.valorSinal));
-        const obsToUse = destino === 'MOTORISTA' ? cleanObsForDriver(reserva.observacoes) : (reserva.observacoes || 'Nenhuma');
+        const obsClean = destino === 'MOTORISTA' ? cleanObsForDriver(reserva.observacoes) : String(reserva.observacoes || '').trim();
+        const hasCadeirinha = /cadeirinha|beb[eê]\s*conforto|assento/i.test(obsClean);
+        const obsBlock = obsClean ? `📝 *${hasCadeirinha ? 'Obs / Cadeirinhas' : 'Obs'}:*\n${obsClean}` : '';
+
+        const tipo = reserva.tipoServico || 'IN';
+        const introMotorista = tipo === 'OUT'
+          ? 'Passando para confirmar que serei o seu motorista responsável pelo trajeto de retorno até o Aeroporto. Faremos uma viagem segura e muito tranquila! 🚗✈️'
+          : (tipo === 'TOUR' || tipo === 'CIDADE')
+            ? 'Passando para confirmar que serei o seu motorista responsável pelo seu atendimento privativo na Serra Gaúcha. Faremos um trajeto seguro e muito tranquilo! 🚗✨'
+            : 'Passando para confirmar que serei o seu motorista responsável pelo trajeto até a Serra Gaúcha. Faremos uma viagem segura e muito tranquila! 🚗🏔️';
+        const rodapeMotorista = tipo === 'OUT'
+          ? 'Estarei a postos no local de embarque no horário combinado. Peço pontualidade! Até breve e excelente retorno! 🌟'
+          : (tipo === 'TOUR' || tipo === 'CIDADE')
+            ? 'Estarei no local de embarque no horário combinado. Até já! 🌟'
+            : 'Por gentileza, peço apenas que me avise no momento em que estiver embarcando no voo. Assim, consigo monitorar tudo em tempo real e estar a postos no momento exato do seu desembarque. ✈️\n\nExcelente voo e até breve! 🌟';
+
+        const vooFormatado = formatFlightWithLink(reserva.vooCia);
         const map = {
           '{{nome}}': reserva.nomePassageiro || 'Passageiro', '{{telefone}}': reserva.telefone || '', '{{codigo}}': reserva.codigoReserva || '',
           '{{servico}}': srv.label, '{{data}}': formatDateBR(reserva.dataServico), '{{horario}}': reserva.horaEmbarque || '',
-          '{{voo}}': reserva.vooCia || 'Não informado', '{{pax}}': reserva.pax || '02', '{{malas}}': reserva.malas || '02',
-          '{{origem}}': reserva.origem || '', '{{destino}}': reserva.destino || '', '{{obs}}': obsToUse,
+          '{{voo}}': vooFormatado || 'Não informado', '{{pax}}': reserva.pax || '02', '{{malas}}': reserva.malas || '02',
+          '{{origem}}': reserva.origem || '', '{{destino}}': reserva.destino || '', '{{obs}}': obsBlock,
+          '{{intro_motorista}}': introMotorista, '{{rodape_motorista}}': rodapeMotorista,
           '{{saldo}}': formatBRL(saldo), '{{repasse}}': formatBRL(firstAloc.valorRepasse || 0),
           '{{motorista}}': firstAloc.motoristaNome || 'Motorista a confirmar', '{{telefone_motorista}}': firstAloc.motoristaTelefone || drvObj.telefone || '',
           '{{tipo_veiculo}}': reserva.veiculoSolicitado || 'Sedan', '{{modelo_veiculo}}': firstAloc.veiculo || drvObj.veiculo || reserva.veiculoSolicitado || 'Sedan',
           '{{placa}}': firstAloc.placa || drvObj.placa || 'A confirmar'
         };
         let res = String(tplText || '');
+        // Garante que modelos antigos salvos no celular (1 e 8B) também fiquem inteligentes em OUT/TOUR/CIDADE
+        if (tipo !== 'IN') {
+          res = res
+            .replace(/Passando para confirmar que serei o seu motorista responsável pelo trajeto até a Serra Gaúcha\. Faremos uma viagem segura e muito tranquila!\s*🚗🏔️/g, introMotorista)
+            .replace(/Por gentileza, peço apenas que me avise no momento em que estiver embarcando no voo\. Assim, consigo monitorar tudo em tempo real e estar a postos no momento exato do seu desembarque\.\s*✈️\s*Excelente voo e até breve!\s*🌟/g, rodapeMotorista);
+        }
+        // Remove a linha do voo caso esteja em branco
+        if (!vooFormatado) {
+          res = res.replace(/^✈️\s*\*?Voo:\*?\s*\{\{voo\}\}\n?/gm, '');
+        }
         Object.entries(map).forEach(([k,v]) => { res = res.split(k).join(String(v)); });
-        return res;
-      };
-
-      const sendClientReceiptWhats = (r) => {
-        const srv = SERVICE_LABELS[r.tipoServico] || SERVICE_LABELS.IN;
-        const dataPgto = r.dataUltimoPagamento ? formatDateBR(r.dataUltimoPagamento) : formatDateBR(getTodayISO());
-        const forma = r.formaPagamento ? ` (${r.formaPagamento})` : '';
-        const msg = [
-          `🧾 *RECIBO DE QUITAÇÃO — TRILHO & CHARME*`,
-          `🏷️ *Reserva:* #${r.codigoReserva}`,
-          `━━━━━━━━━━━━━━━━━━━━`,
-          `👤 *Passageiro:* ${r.nomePassageiro}`,
-          `📅 *Serviço:* ${srv.emoji} ${srv.short} em ${formatDateBR(r.dataServico)}`,
-          `💰 *Valor Total:* ${formatBRL(r.valorTotal)}`,
-          `✅ *Status:* QUITADO em ${dataPgto}${forma}`,
-          `━━━━━━━━━━━━━━━━━━━━`,
-          `Agradecemos a preferência e confiança! 🚂🍷`,
-          `CNPJ: 54.201.522/0001-80 • Credenciada Cadastur`
-        ].join('\n');
-        openWhatsApp(r.telefone, msg);
-      };
-
-      const sendDriverReceiptWhats = (r, aloc) => {
-        const drvObj = drivers.find(d => d.id === aloc.motoristaId) || {};
-        const phone = aloc.motoristaTelefone || drvObj.telefone || '';
-        const dataPgto = aloc.dataPagamento ? formatDateBR(aloc.dataPagamento) : formatDateBR(getTodayISO());
-        const forma = aloc.formaPagamento ? ` (${aloc.formaPagamento})` : '';
-        const msg = [
-          `🧾 *COMPROVANTE DE REPASSE — TRILHO & CHARME*`,
-          `🏷️ *Reserva:* #${r.codigoReserva}`,
-          `━━━━━━━━━━━━━━━━━━━━`,
-          `🚘 *Motorista:* ${aloc.motoristaNome}`,
-          `👤 *Passageiro:* ${r.nomePassageiro}`,
-          `📅 *Data da Corrida:* ${formatDateBR(r.dataServico)} às ${r.horaEmbarque}`,
-          `💵 *Valor Pago:* ${formatBRL(aloc.valorPago || aloc.valorRepasse)}`,
-          `✅ *Status:* PAGO em ${dataPgto}${forma}`,
-          `━━━━━━━━━━━━━━━━━━━━`,
-          `Obrigado pela parceria! 🤝`
-        ].join('\n');
-        openWhatsApp(phone, msg);
+        return res.replace(/\n{3,}/g, '\n\n');
       };
 
       const handleConvertLeadToVoucher = (lead) => {
@@ -467,8 +565,7 @@
           confirmLabel: 'Sim, gerar voucher(s)',
           onConfirm: () => {
             const isRoundTrip = lead.tipoServico === 'IDA_VOLTA';
-            const total = parseMoney(lead.valorTotal);
-            const sinal = parseMoney(lead.valorSinal);
+            const total = parseMoney(lead.valorTotal), sinal = parseMoney(lead.valorSinal);
             const codeIda = generateReservaCode(reservas);
             const nextReservas = [];
             const obsParts = [];
@@ -478,7 +575,6 @@
             if (lead.temPet) obsParts.push(`Pet: ${lead.nomePet || 'Sim'}`);
             if (lead.paradas) obsParts.push(`Paradas: ${lead.paradas}`);
             const horaSaidaHotelVolta = subtractFourHoursFromTime(lead.horaVooVolta || '16:00');
-
             if (isRoundTrip) {
               const codeVolta = generateReservaCode([...reservas, { codigoReserva: codeIda }]);
               obsParts.unshift(`Pacote Ida + Volta (Retorno #${codeVolta})`);
@@ -526,7 +622,6 @@
                 observacoes: obsParts.join(' • '), alocacoes: []
               });
             }
-
             setLeads(prev => prev.map(l => l.id === lead.id ? { ...l, status: 'Vendidos' } : l));
             setReservas(prev => [...nextReservas, ...prev]);
             if (sinal > 0) {
@@ -539,56 +634,11 @@
             if (!existsCli) {
               setClients(prev => [{ id: `cli-${Date.now()}`, nome: lead.nomeCliente, telefone: lead.whatsapp || '', cpf: lead.cpf || '', temCredito: false }, ...prev]);
             }
-            setSelectedLeadMinuta(null);
-            setSelectedVoucherId(nextReservas[0].id);
-            setActiveModule('VOUCHERS');
-            setVouchersTab('VOUCHER');
+            setSelectedLeadMinuta(null); setSelectedVoucherId(nextReservas[0].id); setActiveModule('VOUCHERS'); setVouchersTab('VOUCHER');
             showToast(`Voucher #${codeIda} gerado com sucesso!`);
           }
         });
       };
-
-      const voucherHeaderStats = useMemo(() => {
-        const amanhaISO = getOffsetISO(1);
-        return {
-          servicos: reservas.length, pax: reservas.reduce((a,r)=>a+(Number(r.pax)||0),0), clientes: clients.length,
-          aCobrar: reservas.filter(r=>r.statusSaldoCliente!=='Pago').length,
-          semMotAmanhaCount: reservas.filter(r=>r.dataServico===amanhaISO && (r.alocacoes||[]).length===0).length,
-          pagarMotCount: reservas.reduce((a,r)=>a+(r.alocacoes||[]).filter(al=>al.statusPagamento!=='Pago').length,0)
-        };
-      }, [reservas, clients]);
-
-      // Detecção de conflito de horário do motorista selecionado (< 3h no mesmo dia) — deve ficar antes do return condicional
-      const driverConflict = useMemo(() => {
-        const todayISO_ = getTodayISO(), amanhaISO_ = getOffsetISO(1), next7ISO_ = getOffsetISO(7);
-        const listAlocar = [...reservas].filter(r => {
-          if (alocarFilter==='HOJE' && r.dataServico!==todayISO_) return false;
-          if (alocarFilter==='AMANHA' && r.dataServico!==amanhaISO_) return false;
-          if (alocarFilter==='PROX7' && (r.dataServico<todayISO_||r.dataServico>next7ISO_)) return false;
-          if (alocarFilter==='DE_ATE') {
-            if (alocarStartDate && r.dataServico < alocarStartDate) return false;
-            if (alocarEndDate && r.dataServico > alocarEndDate) return false;
-          }
-          const hasMot = (r.alocacoes||[]).length>0;
-          if (alocarDriverStatus==='SEM_MOT' && hasMot) return false;
-          if (alocarDriverStatus==='COM_MOT' && !hasMot) return false;
-          return true;
-        }).sort((a,b)=>`${a.dataServico||''} ${a.horaEmbarque||''}`.localeCompare(`${b.dataServico||''} ${b.horaEmbarque||''}`));
-        const activeAl = listAlocar.find(r=>r.id===alocarSelectedReservaId) || listAlocar[0] || null;
-        if (!activeAl || !alocarForm.motoristaId) return null;
-        const targetMins = timeToMinutes(activeAl.horaEmbarque);
-        if (targetMins === null) return null;
-        for (const r of reservas) {
-          if (r.id === activeAl.id || r.dataServico !== activeAl.dataServico) continue;
-          const hasDrv = (r.alocacoes || []).some(a => a.motoristaId === alocarForm.motoristaId);
-          if (!hasDrv) continue;
-          const rMins = timeToMinutes(r.horaEmbarque);
-          if (rMins !== null && Math.abs(rMins - targetMins) < 180) {
-            return r;
-          }
-        }
-        return null;
-      }, [reservas, alocarFilter, alocarStartDate, alocarEndDate, alocarDriverStatus, alocarSelectedReservaId, alocarForm.motoristaId]);
 
       if (!isUnlocked) {
         const press = (d) => {
@@ -639,7 +689,9 @@
       const sortedExtrato = [...filteredTxs].filter(t => (extratoTypeFilter==='TODOS'||(extratoTypeFilter==='ENTRADA'&&t.tipo!=='SAIDA')||(extratoTypeFilter==='SAIDA'&&t.tipo==='SAIDA')) && (!extratoSearch.trim() || String(t.descricao||'').toLowerCase().includes(extratoSearch.toLowerCase()) || String(t.categoria||'').toLowerCase().includes(extratoSearch.toLowerCase()))).sort((a,b)=>String(b.data||'').localeCompare(String(a.data||'')));
 
       const vendidosLeads = leads.filter(l=>l.status==='Vendidos');
-      const todayISO = getTodayISO(), amanhaISO = getOffsetISO(1), next7ISO = getOffsetISO(7), next30ISO = getOffsetISO(30);
+      const naoFechadosLeads = leads.filter(l=>l.status==='Não Fechados');
+      const totalLeadsCount = leads.length;
+      const taxaConversao = totalLeadsCount > 0 ? ((vendidosLeads.length / totalLeadsCount) * 100).toFixed(0) : '0';
       const filteredLeads = leads.filter(l => {
         if (crmStatusFilter!=='Todos' && (l.status||'Aguardando')!==crmStatusFilter) return false;
         if (crmVehicleFilter!=='TODOS' && (l.veiculo||'Sedan')!==crmVehicleFilter) return false;
@@ -652,7 +704,7 @@
           if (crmDateTo && d > crmDateTo) return false;
         }
         const q = crmSearch.trim().toLowerCase();
-        return !q || String(l.nomeCliente||'').toLowerCase().includes(q) || String(l.whatsapp||'').toLowerCase().includes(q);
+        return !q || String(l.nomeCliente||'').toLowerCase().includes(q) || String(l.whatsapp||'').toLowerCase().includes(q) || formatShortDateBR(l.dataIda||l.dataCriacao).toLowerCase().includes(q) || formatDateBR(l.dataIda||l.dataCriacao).toLowerCase().includes(q);
       });
 
       const sortedReservasDesc = [...reservas].sort((a,b)=>String(b.dataServico||'').localeCompare(String(a.dataServico||'')));
@@ -663,21 +715,6 @@
         const q = bancoSearch.trim().toLowerCase();
         return !q || String(r.nomePassageiro||'').toLowerCase().includes(q) || String(r.codigoReserva||'').toLowerCase().includes(q) || String(r.origem||'').toLowerCase().includes(q) || String(r.destino||'').toLowerCase().includes(q);
       });
-
-      const filteredAlocar = [...reservas].filter(r => {
-        if (alocarFilter==='HOJE' && r.dataServico!==todayISO) return false;
-        if (alocarFilter==='AMANHA' && r.dataServico!==amanhaISO) return false;
-        if (alocarFilter==='PROX7' && (r.dataServico<todayISO||r.dataServico>next7ISO)) return false;
-        if (alocarFilter==='DE_ATE') {
-          if (alocarStartDate && r.dataServico < alocarStartDate) return false;
-          if (alocarEndDate && r.dataServico > alocarEndDate) return false;
-        }
-        const hasMot = (r.alocacoes||[]).length>0;
-        if (alocarDriverStatus==='SEM_MOT' && hasMot) return false;
-        if (alocarDriverStatus==='COM_MOT' && !hasMot) return false;
-        return true;
-      }).sort((a,b)=>`${a.dataServico||''} ${a.horaEmbarque||''}`.localeCompare(`${b.dataServico||''} ${b.horaEmbarque||''}`));
-      const activeAlocar = filteredAlocar.find(r=>r.id===alocarSelectedReservaId) || filteredAlocar[0] || null;
 
       const matchFluxoDate = (iso) => {
         if (!iso) return false;
@@ -775,15 +812,8 @@
               <div className="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-3">
                 {orcStep === 1 && (<>
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-1.5 text-xs font-black text-[#0f5c47]"><Users className="w-4 h-4" /><span>1. Origem e Cliente</span></div>
+                    <div className="flex items-center gap-1.5 text-xs font-black text-[#0f5c47]"><Users className="w-4 h-4" /><span>1. Dados do Cliente</span></div>
                     <button type="button" onClick={()=>{ setEditingLeadId(null); setOrcCustomText(null); setOrcForm({...INITIAL_ORC_FORM, dataIda: getTodayISO()}); setOrcStep(1); }} className="px-3 py-1 rounded-full border border-emerald-200 bg-emerald-50/60 text-[#0f5c47] text-[10px] font-black">+ Novo</button>
-                  </div>
-                  <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3 space-y-1.5">
-                    <label className="block text-[9px] font-black text-[#0f5c47] uppercase">COMO O CLIENTE NOS ACHOU?</label>
-                    <select value={orcForm.campanhaId} onChange={e=>setOrcForm({...orcForm,campanhaId:e.target.value})} className="w-full bg-white border border-emerald-200 rounded-2xl px-3.5 py-2.5 text-xs font-black text-slate-800">
-                      <option value="">Selecione uma Campanha...</option>
-                      {campaigns.map(c=><option key={c.id} value={c.id}>{c.nome}</option>)}
-                    </select>
                   </div>
                   <div>
                     <label className="block text-[9px] font-black text-slate-500 uppercase mb-1">NOME DO CLIENTE *</label>
@@ -804,9 +834,10 @@
                     if(!orcForm.nomeCliente.trim()){ showToast('Informe o nome do cliente.','error'); return; }
                     askConfirm({ title:'Enviar Saudação e Salvar', message:`Salvar ${orcForm.nomeCliente} como Aguardando e abrir o WhatsApp?`, confirmLabel:'Sim, enviar', onConfirm:()=>{
                       const saudacao = `Olá, *${orcForm.nomeCliente}*! 👋 Que alegria ter você com a gente na *TRILHO & CHARME*! 🚂🍷\n\nPara eu preparar seu orçamento personalizado na Serra Gaúcha, me confirma:\n📅 Datas e horários dos voos (ida e volta)\n👥 Quantidade de passageiros e malas\n🏨 Hotel ou endereço de hospedagem`;
-                      const lead = { ...orcForm, id: editingLeadId||`lead-${Date.now()}`, valorTotal: orcTotals.total, valorSinal: orcTotals.sinal, status:'Aguardando', dataCriacao: getTodayISO(), minutaTexto: buildOrcamentoText(orcForm) };
+                      const existingLead = editingLeadId ? leads.find(l=>l.id===editingLeadId) : null;
+                      const lead = { ...orcForm, id: editingLeadId||`lead-${Date.now()}`, valorTotal: orcTotals.total, valorSinal: orcTotals.sinal, status: existingLead?.status || 'Aguardando', dataCriacao: existingLead?.dataCriacao || getTodayISO(), minutaTexto: buildOrcamentoText(orcForm) };
                       setLeads(prev => editingLeadId ? prev.map(l=>l.id===editingLeadId?lead:l) : [lead, ...prev]);
-                      setEditingLeadId(null); setOrcForm({...INITIAL_ORC_FORM, dataIda: getTodayISO()}); setOrcStep(1);
+                      setEditingLeadId(null); setOrcCustomText(null); setOrcForm({...INITIAL_ORC_FORM, dataIda: getTodayISO()}); setOrcStep(1);
                       openWhatsApp(lead.whatsapp, saudacao); showToast('Salvo como Aguardando!');
                     }});
                   }} className="w-full py-3.5 rounded-full bg-[#1db954] text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-sm"><MessageSquare className="w-4 h-4" /> Enviar Saudação (Salvar Aguardando)</button>
@@ -893,7 +924,8 @@
                     const finalTxt = orcCustomText !== null ? orcCustomText : buildOrcamentoText(orcForm);
                     if(!orcForm.nomeCliente.trim()){ showToast('Informe o nome.','error'); return; }
                     askConfirm({ title:'Enviar WhatsApp e Salvar', message:`Salvar orçamento de ${orcForm.nomeCliente} (${formatBRL(orcTotals.total)}) e abrir o WhatsApp?`, confirmLabel:'Sim, enviar', onConfirm:()=>{
-                      const lead = { ...orcForm, id: editingLeadId||`lead-${Date.now()}`, valorTotal: orcTotals.total, valorSinal: orcTotals.sinal, status:'Aguardando', dataCriacao: getTodayISO(), minutaTexto: finalTxt };
+                      const existingLead = editingLeadId ? leads.find(l=>l.id===editingLeadId) : null;
+                      const lead = { ...orcForm, id: editingLeadId||`lead-${Date.now()}`, valorTotal: orcTotals.total, valorSinal: orcTotals.sinal, status: existingLead?.status || 'Aguardando', dataCriacao: existingLead?.dataCriacao || getTodayISO(), minutaTexto: finalTxt };
                       setLeads(prev => editingLeadId ? prev.map(l=>l.id===editingLeadId?lead:l) : [lead, ...prev]);
                       setEditingLeadId(null); setOrcCustomText(null); setOrcForm({...INITIAL_ORC_FORM, dataIda: getTodayISO()}); setOrcStep(1);
                       openWhatsApp(lead.whatsapp, finalTxt); showToast('Orçamento salvo!');
@@ -903,7 +935,8 @@
                     const finalTxt = orcCustomText !== null ? orcCustomText : buildOrcamentoText(orcForm);
                     if(!orcForm.nomeCliente.trim()){ showToast('Informe o nome.','error'); return; }
                     askConfirm({ title:'Salvar no Sistema', message:`Salvar orçamento de ${orcForm.nomeCliente} (${formatBRL(orcTotals.total)}) no CRM?`, confirmLabel:'Sim, salvar', onConfirm:()=>{
-                      const lead = { ...orcForm, id: editingLeadId||`lead-${Date.now()}`, valorTotal: orcTotals.total, valorSinal: orcTotals.sinal, status:'Aguardando', dataCriacao: getTodayISO(), minutaTexto: finalTxt };
+                      const existingLead = editingLeadId ? leads.find(l=>l.id===editingLeadId) : null;
+                      const lead = { ...orcForm, id: editingLeadId||`lead-${Date.now()}`, valorTotal: orcTotals.total, valorSinal: orcTotals.sinal, status: existingLead?.status || 'Aguardando', dataCriacao: existingLead?.dataCriacao || getTodayISO(), minutaTexto: finalTxt };
                       setLeads(prev => editingLeadId ? prev.map(l=>l.id===editingLeadId?lead:l) : [lead, ...prev]);
                       setEditingLeadId(null); setOrcCustomText(null); setOrcForm({...INITIAL_ORC_FORM, dataIda: getTodayISO()}); setOrcStep(1);
                       showToast('Orçamento salvo no CRM!');
@@ -930,15 +963,15 @@
               <div className="grid grid-cols-3 gap-2 text-center">
                 <div className="bg-white rounded-2xl py-2.5 px-2 shadow-sm border border-slate-100">
                   <div className="text-[8px] font-black text-slate-400 uppercase">📋 ORÇAMENTOS</div>
-                  <div className="text-sm font-black text-slate-900 mt-0.5">{leads.length}</div>
+                  <div className="text-sm font-black text-slate-900 mt-0.5">{totalLeadsCount}</div>
                 </div>
                 <div className="bg-emerald-50/70 rounded-2xl py-2.5 px-2 shadow-sm border border-emerald-100">
                   <div className="text-[8px] font-black text-[#0f5c47] uppercase">✅ VENDIDOS</div>
-                  <div className="text-sm font-black text-[#0f5c47] mt-0.5">{vendidosLeads.length} <span className="text-[10px]">({leads.length > 0 ? Math.round((vendidosLeads.length/leads.length)*100) : 0}%)</span></div>
+                  <div className="text-sm font-black text-[#0f5c47] mt-0.5">{vendidosLeads.length} <span className="text-[10px]">({taxaConversao}%)</span></div>
                 </div>
                 <div className="bg-rose-50/60 rounded-2xl py-2.5 px-2 shadow-sm border border-rose-100">
                   <div className="text-[8px] font-black text-rose-600 uppercase">❌ PERDIDOS</div>
-                  <div className="text-sm font-black text-rose-600 mt-0.5">{leads.filter(l=>l.status==='Não Fechados').length}</div>
+                  <div className="text-sm font-black text-rose-600 mt-0.5">{naoFechadosLeads.length}</div>
                 </div>
               </div>
               <div className="bg-white rounded-3xl p-3.5 shadow-sm border border-slate-100 space-y-2.5">
@@ -953,12 +986,9 @@
                         `🔔 *RADAR WHATSAPP — ORÇAMENTOS AGUARDANDO*`,
                         `📊 *Total:* ${targetLeads.length} lead(s) • ${formatBRL(totalVal)}`,
                         `━━━━━━━━━━━━━━━━━━━━`,
-                        ...targetLeads.slice(0, 25).map((l, i) => `${i + 1}. *${l.nomeCliente}* (${formatShortDateBR(l.dataIda || l.dataCriacao)}) — ${formatBRL(l.valorTotal)}`)
+                        ...targetLeads.slice(0, 25).map((l, i) => `\n*${i + 1}. ${l.nomeCliente}*\n📅 ${formatShortDateBR(l.dataIda || l.dataCriacao)} • 🚗 ${l.veiculo || 'Sedan'}\n💰 *Valor:* ${formatBRL(l.valorTotal)}`)
                       ];
-                      if (targetLeads.length === 0) {
-                        showToast('Nenhum orçamento aguardando no momento.', 'error');
-                        return;
-                      }
+                      if (targetLeads.length === 0) { showToast('Nenhum orçamento aguardando no momento.', 'error'); return; }
                       openWhatsApp(reportPhone, lines.join('\n'));
                     }} className="px-2.5 py-1 rounded-full bg-[#1db954] text-white text-[9px] font-black">🔔 Radar Whats</button>
                   </div>
@@ -973,7 +1003,7 @@
                     { id: 'Aguardando', label: `Aguardando (${leads.filter(l=>(l.status||'Aguardando')==='Aguardando').length})` },
                     { id: 'Follow-up', label: `Follow-up 2-5d (${leads.filter(l=>l.status==='Follow-up').length})` },
                     { id: 'Vendidos', label: `Vendidos (${vendidosLeads.length})` },
-                    { id: 'Não Fechados', label: `Não Fechados (${leads.filter(l=>l.status==='Não Fechados').length})` }
+                    { id: 'Não Fechados', label: `Não Fechados (${naoFechadosLeads.length})` }
                   ].map(st => <button key={st.id} type="button" onClick={()=>setCrmStatusFilter(st.id)} className={`px-3 py-1 rounded-full text-[10px] font-black ${crmStatusFilter===st.id?'bg-[#0f5c47] text-white':'bg-slate-100 text-slate-600'}`}>{st.label}</button>)}
                 </div>
                 <div className="flex flex-wrap gap-1.5">
@@ -999,14 +1029,14 @@
               ) : filteredLeads.map(l => (
                 <div key={l.id} className="bg-white rounded-full px-3.5 py-2.5 shadow-sm flex items-center justify-between gap-2">
                   <button type="button" onClick={()=>setSelectedLeadMinuta(l)} className="flex items-center gap-2 min-w-0 flex-1 text-left">
-                    <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${l.status==='Vendidos'?'bg-emerald-500':'bg-amber-400'}`} />
+                    <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${l.status==='Vendidos'?'bg-emerald-500':l.status==='Não Fechados'?'bg-rose-500':l.status==='Follow-up'?'bg-sky-500':'bg-amber-400'}`} />
                     <span className="font-black text-xs truncate">{l.nomeCliente}</span>
                     <span className="text-[10px] text-slate-400 shrink-0">{formatShortDateBR(l.dataIda||l.dataCriacao)}</span>
                   </button>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <span className="font-black text-xs">{formatBRL(l.valorTotal)}</span>
                     <button type="button" onClick={()=>openWhatsApp(l.whatsapp, l.minutaTexto||buildOrcamentoText(l))} className="w-8 h-8 rounded-full bg-[#1db954] text-white flex items-center justify-center"><MessageSquare className="w-3.5 h-3.5" /></button>
-                    <button type="button" onClick={()=>{ setEditingLeadId(l.id); setOrcCustomText(l.minutaTexto||null); setOrcForm({...orcForm, ...l}); setComercialTab('ORCAMENTO'); setOrcStep(1); }} className="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center"><Edit3 className="w-3.5 h-3.5" /></button>
+                    <button type="button" onClick={()=>{ setEditingLeadId(l.id); setOrcCustomText(null); setOrcForm({...orcForm, ...l}); setComercialTab('ORCAMENTO'); setOrcStep(1); }} className="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center"><Edit3 className="w-3.5 h-3.5" /></button>
                     <button type="button" onClick={()=>setSelectedLeadMinuta(l)} className="w-8 h-8 rounded-full bg-slate-100 text-slate-700 flex items-center justify-center text-xs font-black">•••</button>
                   </div>
                 </div>
@@ -1027,9 +1057,12 @@
                 {backupPasteText.trim() && <button type="button" onClick={()=>{ applyJsonBackupString(backupPasteText); setBackupPasteText(''); }} className="w-full py-3 rounded-full bg-[#0f5c47] text-white font-black text-xs">Restaurar JSON Colado</button>}
               </div>
               <div className="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-2.5">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-1">
                   <span className="text-[11px] font-black text-[#0f5c47] uppercase">MENSAGENS PADRÃO CONCIERGE ({templates.length})</span>
-                  <button type="button" onClick={()=>setEditingTemplateModal({ id:`tpl-${Date.now()}`, titulo:'', destino:'CLIENTE', texto:'', isNew:true })} className="px-3 py-1 rounded-full bg-[#0f5c47] text-white text-[10px] font-black">+ Nova</button>
+                  <div className="flex items-center gap-1">
+                    <button type="button" onClick={()=>askConfirm({ title:'Restaurar Mensagens Padrão', message:'Atualizar todas as mensagens Concierge para o modelo padrão mais recente (incluindo 8B igual à 1)?', confirmLabel:'Sim, restaurar', onConfirm:()=>{ setTemplates(DEFAULT_TEMPLATES); showToast('Mensagens padrão restauradas!'); } })} className="px-2.5 py-1 rounded-full bg-amber-50 border border-amber-200 text-amber-800 text-[9px] font-black">Restaurar</button>
+                    <button type="button" onClick={()=>setEditingTemplateModal({ id:`tpl-${Date.now()}`, titulo:'', destino:'CLIENTE', texto:'', isNew:true })} className="px-3 py-1 rounded-full bg-[#0f5c47] text-white text-[10px] font-black">+ Nova</button>
+                  </div>
                 </div>
                 <div className="space-y-2">
                   {templates.map(tpl => (
@@ -1125,38 +1158,28 @@
               <button type="button" onClick={()=>{
                 if(!reservaForm.nomePassageiro.trim()){ showToast('Informe o nome do passageiro.','error'); return; }
                 const code = reservaForm.codigoReserva.trim() || generateReservaCode(reservas);
-                const total = parseMoney(reservaForm.valorTotal);
-                const sinal = parseMoney(reservaForm.valorSinal);
+                const total = parseMoney(reservaForm.valorTotal), sinal = parseMoney(reservaForm.valorSinal);
                 const isPaid = reservaForm.statusSaldoCliente === 'Pago' || (total > 0 && sinal >= total);
                 askConfirm({ title: editingReservaId?'Alterar Voucher':'Salvar Novo Voucher', message:`Deseja salvar o voucher #${code} de ${reservaForm.nomePassageiro.trim()} e sincronizar automaticamente com o Financeiro (CFO)?`, confirmLabel:'Sim, salvar', onConfirm:()=>{
                   const obj = { ...reservaForm, id: editingReservaId||`res-${Date.now()}`, codigoReserva: code, nomePassageiro: reservaForm.nomePassageiro.trim(), telefone: sanitizePhone(reservaForm.telefone), valorTotal: total, valorSinal: sinal, statusSaldoCliente: isPaid ? 'Pago' : 'Pendente', alocacoes: editingReservaId ? (reservas.find(r=>r.id===editingReservaId)?.alocacoes||[]) : [] };
                   setReservas(prev => editingReservaId ? prev.map(r=>r.id===editingReservaId?obj:r) : [obj, ...prev]);
-
                   setTransactions(prev => {
                     let next = [...prev];
-                    const sinalId = `tx-sinal-${code}`;
-                    const quitId = `tx-quit-${code}`;
-                    const sinalIdx = next.findIndex(t => t.id === sinalId);
-                    const quitIdx = next.findIndex(t => t.id === quitId);
+                    const sinalId = `tx-sinal-${code}`, quitId = `tx-quit-${code}`;
+                    const sinalIdx = next.findIndex(t => t.id === sinalId), quitIdx = next.findIndex(t => t.id === quitId);
                     if (sinal > 0) {
                       const txSinal = { id: sinalId, tipo: 'ENTRADA', data: getTodayISO(), categoria: 'Sinal Serviços', descricao: `Sinal PIX - ${obj.nomePassageiro} (#${code})`, valor: sinal, comNotaFiscal: false, pagoPorSocios: false };
-                      if (sinalIdx >= 0) next[sinalIdx] = { ...next[sinalIdx], ...txSinal };
-                      else next = [txSinal, ...next];
+                      if (sinalIdx >= 0) next[sinalIdx] = { ...next[sinalIdx], ...txSinal }; else next = [txSinal, ...next];
                     }
                     const restante = Math.max(0, total - sinal);
                     if (isPaid && restante > 0) {
                       const txQuit = { id: quitId, tipo: 'ENTRADA', data: getTodayISO(), categoria: 'Quitação de Saldo', descricao: `Quitação #${code} - ${obj.nomePassageiro}`, valor: restante, comNotaFiscal: false, pagoPorSocios: false };
-                      if (quitIdx >= 0) next[quitIdx] = { ...next[quitIdx], ...txQuit };
-                      else next = [txQuit, ...next];
+                      if (quitIdx >= 0) next[quitIdx] = { ...next[quitIdx], ...txQuit }; else next = [txQuit, ...next];
                     }
                     return next;
                   });
-
                   const existsCli = clients.some(c => String(c.nome||'').trim().toLowerCase() === obj.nomePassageiro.toLowerCase());
-                  if (!existsCli) {
-                    setClients(prev => [{ id:`cli-${Date.now()}`, nome: obj.nomePassageiro, telefone: obj.telefone, cpf: obj.cpfCliente||'', temCredito: false }, ...prev]);
-                  }
-
+                  if (!existsCli) setClients(prev => [{ id:`cli-${Date.now()}`, nome: obj.nomePassageiro, telefone: obj.telefone, cpf: obj.cpfCliente||'', temCredito: false }, ...prev]);
                   setEditingReservaId(null); setSelectedVoucherId(obj.id); setVouchersTab('VOUCHER'); showToast(`Voucher #${code} salvo e integrado ao CFO!`);
                 }});
               }} className="w-full py-3.5 rounded-full bg-[#5c3621] text-white font-black text-xs shadow-sm">💾 Salvar Voucher</button>
@@ -1175,6 +1198,7 @@
                   const srv = SERVICE_LABELS[activeVoucher.tipoServico] || SERVICE_LABELS.IN;
                   const saldoVal = Math.max(0, parseMoney(activeVoucher.valorTotal)-parseMoney(activeVoucher.valorSinal));
                   const isPaid = activeVoucher.statusSaldoCliente==='Pago' || saldoVal<=0;
+                  const alocs = activeVoucher.alocacoes || [];
                   return (
                     <div className="bg-white rounded-3xl overflow-hidden shadow-md border border-slate-100">
                       <div className="bg-[#5c3621] text-white p-4 space-y-2">
@@ -1186,7 +1210,7 @@
                           </div>
                           <div className="flex gap-1.5">
                             <button type="button" onClick={()=>{ setEditingReservaId(activeVoucher.id); setReservaForm({...activeVoucher}); setVouchersTab('DADOS'); }} className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center"><Edit3 className="w-3.5 h-3.5" /></button>
-                            <button type="button" onClick={()=>askConfirm({ title:'Excluir Voucher', message:`Excluir #${activeVoucher.codigoReserva}?`, confirmLabel:'Sim, excluir', onConfirm:()=>setReservas(prev=>prev.filter(r=>r.id!==activeVoucher.id)) })} className="w-8 h-8 rounded-full bg-rose-500/80 flex items-center justify-center"><Trash2 className="w-3.5 h-3.5" /></button>
+                            <button type="button" onClick={()=>askConfirm({ title:'Excluir Voucher', message:`Excluir #${activeVoucher.codigoReserva} e seus lançamentos no CFO?`, confirmLabel:'Sim, excluir', onConfirm:()=>{ setReservas(prev=>prev.filter(r=>r.id!==activeVoucher.id)); setTransactions(prev=>prev.filter(t=>!String(t.descricao||'').includes(`#${activeVoucher.codigoReserva}`) && !String(t.id||'').includes(`-${activeVoucher.codigoReserva}`))); showToast(`Voucher #${activeVoucher.codigoReserva} excluído!`); } })} className="w-8 h-8 rounded-full bg-rose-500/80 flex items-center justify-center"><Trash2 className="w-3.5 h-3.5" /></button>
                           </div>
                         </div>
                         <div className="flex gap-1.5">
@@ -1215,34 +1239,21 @@
                         </div>
                         <div className="grid grid-cols-2 gap-2">
                           <button type="button" onClick={() => {
-                            const alocs = activeVoucher.alocacoes || [];
-                            const driverLines = alocs.length > 0
+                            const driverInfoLines = alocs.length > 0
                               ? alocs.flatMap((a, i) => [
-                                  alocs.length > 1 ? `🚘 *Veículo ${i+1} — Motorista:* ${a.motoristaNome}` : `🚘 *Motorista:* ${a.motoristaNome}`,
+                                  alocs.length > 1 ? `🚘 *Veículo ${i + 1} — Motorista:* ${a.motoristaNome}` : `🚘 *Motorista:* ${a.motoristaNome}`,
                                   `🚗 *Modelo:* ${a.veiculo || activeVoucher.veiculoSolicitado || 'Sedan'} • *Placa:* *${a.placa || 'A confirmar'}*`
                                 ])
                               : [`🚗 *Veículo:* ${activeVoucher.veiculoSolicitado || 'Sedan'}`];
                             const msg = [
-                              `🎫 *VOUCHER DE RESERVA — TRILHO & CHARME*`,
-                              `🏷️ *Código:* #${activeVoucher.codigoReserva}`,
-                              `━━━━━━━━━━━━━━━━━━━━`,
-                              `👤 *Passageiro:* ${activeVoucher.nomePassageiro}`,
-                              activeVoucher.cpfCliente ? `🪪 *CPF:* ${activeVoucher.cpfCliente}` : null,
-                              `🏷️ *Serviço:* ${srv.emoji} ${srv.label}`,
+                              `🎫 *VOUCHER DE RESERVA — TRILHO & CHARME*`, `🏷️ *Código:* #${activeVoucher.codigoReserva}`, `━━━━━━━━━━━━━━━━━━━━`,
+                              `👤 *Passageiro:* ${activeVoucher.nomePassageiro}`, activeVoucher.cpfCliente ? `🪪 *CPF:* ${activeVoucher.cpfCliente}` : null,
                               `📅 *Data:* ${formatDateBR(activeVoucher.dataServico)} às *${activeVoucher.horaEmbarque}*`,
-                              `👥 *Qtd:* ${activeVoucher.pax} Pax • ${activeVoucher.malas} Malas`,
-                              activeVoucher.vooCia ? `✈️ *Voo:* ${activeVoucher.vooCia}` : null,
-                              ...driverLines,
-                              `📍 *Embarque:* ${activeVoucher.origem}`,
-                              `🏁 *Destino:* ${activeVoucher.destino}`,
-                              activeVoucher.observacoes ? `📝 *Obs:* ${activeVoucher.observacoes}` : null,
-                              `💰 *RESUMO FINANCEIRO:*`,
-                              isPaid
-                                ? `• *Status:* ✅ Quitado`
-                                : `• *Total:* ${formatBRL(activeVoucher.valorTotal)} | *Sinal:* ${formatBRL(activeVoucher.valorSinal)} | *Saldo:* ${formatBRL(saldoVal)}`,
-                              `━━━━━━━━━━━━━━━━━━━━`,
-                              `🛡️ *TRILHO & CHARME MOBILIDADE VIP*`,
-                              `CNPJ: 54.201.522/0001-80 • Credenciada Cadastur 🚂🍷`
+                              `👥 *Qtd:* ${activeVoucher.pax} Pax • ${activeVoucher.malas} Malas`, activeVoucher.vooCia ? `✈️ *Voo:* ${formatFlightWithLink(activeVoucher.vooCia)}` : null,
+                              ...driverInfoLines, `📍 *Embarque:* ${activeVoucher.origem}`, `🏁 *Destino:* ${activeVoucher.destino}`,
+                              activeVoucher.observacoes ? `📝 *Obs:* ${activeVoucher.observacoes}` : null, `💰 *RESUMO FINANCEIRO:*`,
+                              isPaid ? `• *Status:* ✅ Quitado` : `• *Total:* ${formatBRL(activeVoucher.valorTotal)} | *Sinal:* ${formatBRL(activeVoucher.valorSinal)} | *Saldo:* ${formatBRL(saldoVal)}`,
+                              `━━━━━━━━━━━━━━━━━━━━`, `🛡️ *TRILHO & CHARME MOBILIDADE VIP*`, `CNPJ: 54.201.522/0001-80 • Credenciada Cadastur 🚂🍷`
                             ].filter(Boolean).join('\n');
                             openWhatsApp(activeVoucher.telefone, msg);
                           }} className="py-3 rounded-full bg-[#1db954] text-white font-black text-xs">📨 Enviar Whats</button>
@@ -1291,7 +1302,7 @@
                 </div>
                 <div className="grid grid-cols-5 gap-1">
                   {[{id:'TODAS',l:'Todas'},{id:'HOJE',l:'Hoje'},{id:'AMANHA',l:`Amanhã (${voucherHeaderStats.semMotAmanhaCount})`},{id:'PROX7',l:'Próx. 7d'},{id:'DE_ATE',l:'De/Até'}].map(f => (
-                    <button key={f.id} type="button" onClick={()=>setAlocarFilter(f.id)} className={`py-1.5 rounded-full text-[9px] font-black ${alocarFilter===f.id?'bg-[#5c3621] text-white':'bg-slate-100 text-slate-600'}`}>{f.l}</button>
+                    <button key={f.id} type="button" onClick={()=>{ setAlocarFilter(f.id); if(f.id!=='DE_ATE'){ setAlocarStartDate(''); setAlocarEndDate(''); } }} className={`py-1.5 rounded-full text-[9px] font-black ${alocarFilter===f.id?'bg-[#5c3621] text-white':'bg-slate-100 text-slate-600'}`}>{f.l}</button>
                   ))}
                 </div>
                 {alocarFilter === 'DE_ATE' && (
@@ -1308,11 +1319,7 @@
                   {filteredAlocar.map(r => {
                     const srv = SERVICE_LABELS[r.tipoServico] || SERVICE_LABELS.IN;
                     const hasMot = (r.alocacoes || []).length > 0;
-                    return (
-                      <option key={r.id} value={r.id}>
-                        {srv.emoji} {formatDateBR(r.dataServico)} {r.horaEmbarque} • {r.nomePassageiro} [{hasMot ? '✅' : '⏳'}]
-                      </option>
-                    );
+                    return <option key={r.id} value={r.id}>{srv.emoji} {formatDateBR(r.dataServico)} {r.horaEmbarque} • {r.nomePassageiro} [{hasMot ? '✅' : '⏳'}]</option>;
                   })}
                 </select>
                 <button type="button" onClick={()=>{
@@ -1323,11 +1330,25 @@
                 }} className="w-full py-3 rounded-full bg-[#e67e00] text-white font-black text-xs">📢 Ofertar Corrida nos Grupos (WhatsApp)</button>
                 <button type="button" onClick={()=>{
                   const list = reservas.filter(r=>r.dataServico===amanhaISO);
-                  const txt = [`📅 *ESCALA DE AMANHÃ — ${formatDateBR(amanhaISO)}*`, `📊 ${list.length} corrida(s)`, ...list.map((r,i)=>`${i+1}. ${r.horaEmbarque} • #${r.codigoReserva} ${r.nomePassageiro} (${r.origem} ➔ ${r.destino})`)].join('\n');
+                  const txt = [
+                    `📅 *ESCALA DE AMANHÃ — ${formatDateBR(amanhaISO)}*`,
+                    `📊 *Total:* ${list.length} corrida(s)`,
+                    `━━━━━━━━━━━━━━━━━━━━`,
+                    ...list.map((r,i)=>`\n*${i+1}. ${r.nomePassageiro}*\n⏰ *${r.horaEmbarque}* • 🏷️ #${r.codigoReserva}\n📍 ${r.origem} ➔ ${r.destino}`)
+                  ].join('\n');
                   openWhatsApp(reportPhone, txt);
                 }} className="w-full py-3 rounded-full bg-[#0f5c47] text-white font-black text-xs">💬 Escala de Amanhã p/ Meu Whats ({voucherHeaderStats.semMotAmanhaCount})</button>
                 <button type="button" onClick={()=>{
-                  const txt = [`🚀 *RELATÓRIO GERAL 3 DIAS — TRILHO & CHARME*`, ...[0,1,2].map(off=>{ const d=getOffsetISO(off); const l=reservas.filter(r=>r.dataServico===d); return `\n📅 *${formatDateBR(d)}* (${l.length} corrida(s))`; })].join('\n');
+                  const txt = [
+                    `🚀 *RELATÓRIO GERAL 3 DIAS — TRILHO & CHARME*`,
+                    `━━━━━━━━━━━━━━━━━━━━`,
+                    ...[0,1,2].map(off=>{
+                      const d=getOffsetISO(off);
+                      const l=reservas.filter(r=>r.dataServico===d);
+                      const itens = l.length ? l.map((r,i)=>`  ${i+1}. *${r.horaEmbarque}* • ${r.nomePassageiro}\n     🏷️ #${r.codigoReserva} • ${simplifyLocationForGroup(r.origem)} ➔ ${simplifyLocationForGroup(r.destino)}`).join('\n\n') : `  _Nenhuma corrida agendada_`;
+                      return `\n📅 *${formatDateBR(d)}* (${l.length} corrida(s))\n${itens}`;
+                    })
+                  ].join('\n');
                   openWhatsApp(reportPhone, txt);
                 }} className="w-full py-3 rounded-full bg-[#0f172a] text-white font-black text-xs">🚀 Relatório Geral 3 Dias p/ Meu Whats</button>
               </div>
@@ -1338,8 +1359,8 @@
                   {drivers.map(d=><option key={d.id} value={d.id}>{d.nome} ({d.veiculo||'Sedan'})</option>)}
                 </select>
                 {driverConflict && (
-                  <div className="bg-amber-50 border border-amber-300 rounded-2xl p-2.5 text-[10px] font-black text-amber-900">
-                    ⚠️ Atenção: este motorista já tem a corrida #{driverConflict.codigoReserva} ({driverConflict.nomePassageiro}) às {driverConflict.horaEmbarque} neste mesmo dia.
+                  <div className="bg-amber-50 border border-amber-300 rounded-2xl px-3 py-2 text-[10px] font-black text-amber-900">
+                    ⚠️ Motorista já tem corrida próxima às {driverConflict.horaEmbarque} (#{driverConflict.codigoReserva} {driverConflict.nomePassageiro})!
                   </div>
                 )}
                 <input type="text" inputMode="decimal" value={alocarForm.valorRepasse} onChange={e=>setAlocarForm({...alocarForm,valorRepasse:e.target.value})} placeholder="200" className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-xs font-bold" />
@@ -1350,25 +1371,30 @@
                   setReservas(prev => prev.map(r => r.id===activeAlocar.id ? {...r, alocacoes: [...(r.alocacoes||[]), { id:`aloc-${Date.now()}`, motoristaId:drv.id, motoristaNome:drv.nome, motoristaTelefone:drv.telefone||'', veiculo:drv.veiculo||'Sedan', placa:drv.placa||'', valorRepasse:parseMoney(alocarForm.valorRepasse), valorPago:0, statusPagamento:'Pendente' }]} : r));
                   showToast(`${drv.nome} escalado!`);
                 }} className="w-full py-3 rounded-full bg-[#5c3621] text-white font-black text-xs">Salvar Alocação</button>
+
                 {activeAlocar && (() => {
                   const totalCorrida = parseMoney(activeAlocar.valorTotal);
-                  const alocs = activeAlocar.alocacoes || [];
-                  const totalRep = alocs.reduce((s, a) => s + parseMoney(a.valorRepasse), 0);
-                  const margem = totalCorrida - totalRep;
-                  const pct = totalCorrida > 0 ? ((margem / totalCorrida) * 100).toFixed(0) : '0';
+                  const totalRepasses = (activeAlocar.alocacoes || []).reduce((acc, a) => acc + parseMoney(a.valorRepasse), 0);
+                  const margemVal = totalCorrida - totalRepasses;
+                  const margemPct = totalCorrida > 0 ? ((margemVal / totalCorrida) * 100).toFixed(0) : '0';
                   return (
                     <div className="bg-emerald-50/70 border border-emerald-200 rounded-2xl p-3 space-y-1.5">
                       <div className="text-[9px] font-black text-[#0f5c47] uppercase">ESCALADO(S) NESTE VOUCHER</div>
-                      {alocs.length === 0 ? <div className="text-xs font-bold text-slate-500">Nenhum motorista escalado ainda.</div> : alocs.map((a,idx)=>(
+                      {(activeAlocar.alocacoes || []).length === 0 ? (
+                        <div className="text-xs font-bold text-slate-500">Nenhum motorista escalado ainda.</div>
+                      ) : (activeAlocar.alocacoes || []).map((a, idx) => (
                         <div key={a.id||idx} className="bg-white rounded-xl px-3 py-2 flex items-center justify-between text-xs font-black">
                           <span>✅ {a.motoristaNome} ({formatBRL(a.valorRepasse)})</span>
-                          <button type="button" onClick={()=>setReservas(prev=>prev.map(r=>r.id===activeAlocar.id?{...r,alocacoes:(r.alocacoes||[]).filter((_,i)=>i!==idx)}:r))} className="text-rose-500 p-1"><Trash2 className="w-3.5 h-3.5" /></button>
+                          <div className="flex items-center gap-1">
+                            <button type="button" onClick={()=>setEditingAlocModal({ reservaId: activeAlocar.id, idx, motoristaNome: a.motoristaNome, valorRepasse: String(parseMoney(a.valorRepasse)).replace('.',',') })} className="text-slate-600 p-1"><Edit3 className="w-3.5 h-3.5" /></button>
+                            <button type="button" onClick={()=>setReservas(prev=>prev.map(r=>r.id===activeAlocar.id?{...r,alocacoes:(r.alocacoes||[]).filter((_,i)=>i!==idx)}:r))} className="text-rose-500 p-1"><Trash2 className="w-3.5 h-3.5" /></button>
+                          </div>
                         </div>
                       ))}
                       {totalCorrida > 0 && (
                         <div className="pt-1.5 mt-1 border-t border-emerald-200 flex items-center justify-between text-[10px] font-black">
-                          <span className="text-slate-600">Margem: {formatBRL(totalCorrida)} − {formatBRL(totalRep)}</span>
-                          <span className={margem >= 0 ? 'text-[#0f5c47]' : 'text-rose-600'}>{formatBRL(margem)} ({pct}%)</span>
+                          <span className="text-slate-600">Margem: {formatBRL(totalCorrida)} − {formatBRL(totalRepasses)}</span>
+                          <span className={margemVal >= 0 ? 'text-[#0f5c47]' : 'text-rose-600'}>{formatBRL(margemVal)} ({margemPct}%)</span>
                         </div>
                       )}
                     </div>
@@ -1406,7 +1432,7 @@
                 </div>
                 <div className="grid grid-cols-4 gap-1">
                   {[{id:'HOJE',l:'Hoje'},{id:'AMANHA',l:'Amanhã'},{id:'PROX7',l:'Próx. 7d'},{id:'TODAS',l:'Todas'}].map(df => (
-                    <button key={df.id} type="button" onClick={() => { setFluxoDateFilter(df.id); setFluxoStartDate(''); setFluxoEndDate(''); }} className={`py-1.5 rounded-full text-[10px] font-black ${!fluxoStartDate && !fluxoEndDate && fluxoDateFilter === df.id ? 'bg-[#5c3621] text-white' : 'bg-slate-100 text-slate-600'}`}>{df.l}</button>
+                    <button key={df.id} type="button" onClick={() => { setFluxoDateFilter(df.id); setFluxoStartDate(''); setFluxoEndDate(''); }} className={`py-1.5 rounded-full text-[10px] font-black ${(!fluxoStartDate && !fluxoEndDate && fluxoDateFilter === df.id) ? 'bg-[#5c3621] text-white' : 'bg-slate-100 text-slate-600'}`}>{df.l}</button>
                   ))}
                 </div>
                 <div className="grid grid-cols-2 gap-2">
@@ -1424,7 +1450,12 @@
                   </div>
                   <button type="button" onClick={()=>{
                     const totalRec = receberList.reduce((a,r)=>a+Math.max(0,parseMoney(r.valorTotal)-parseMoney(r.valorSinal)),0);
-                    const lines = [`💰 *RESUMO A RECEBER — TRILHO & CHARME*`, `📊 Total: ${formatBRL(totalRec)} (${receberList.length} reserva(s))`, ...receberList.map((r,i)=>`${i+1}. ${formatDateBR(r.dataServico)} • #${r.codigoReserva} ${r.nomePassageiro} — ${formatBRL(Math.max(0,parseMoney(r.valorTotal)-parseMoney(r.valorSinal)))}`)];
+                    const lines = [
+                      `💰 *RESUMO A RECEBER — TRILHO & CHARME*`,
+                      `📊 *Total:* ${formatBRL(totalRec)} (${receberList.length} reserva(s))`,
+                      `━━━━━━━━━━━━━━━━━━━━`,
+                      ...receberList.map((r,i)=>`\n*${i+1}. ${r.nomePassageiro}*\n📅 ${formatDateBR(r.dataServico)} • 🏷️ #${r.codigoReserva}\n💵 *A receber:* ${formatBRL(Math.max(0,parseMoney(r.valorTotal)-parseMoney(r.valorSinal)))}`)
+                    ];
                     openWhatsApp(reportPhone, lines.join('\n'));
                   }} className="w-full py-3 rounded-full bg-[#0f5c47] text-white font-black text-xs">🚀 Enviar Resumo a Receber p/ Meu Whats</button>
                 </>) : (
@@ -1436,35 +1467,35 @@
               </div>
               {fluxoMode === 'RECEBER' ? receberList.map(r => {
                 const saldo = Math.max(0, parseMoney(r.valorTotal) - parseMoney(r.valorSinal));
-                const isPaid = r.statusSaldoCliente === 'Pago' || saldo <= 0;
+                const isPaid = r.statusSaldoCliente === 'Pago';
                 return (
                   <div key={r.id} className="bg-white rounded-full px-3.5 py-2.5 shadow-sm flex items-center justify-between gap-2 text-xs">
                     <div className="min-w-0 truncate"><span className="font-black">{r.nomePassageiro}</span> <span className="text-[10px] text-slate-400">{formatShortDateBR(r.dataServico)}</span></div>
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex items-center gap-1 shrink-0">
+                      <span className={`font-black ${isPaid?'text-emerald-600':'text-[#0f5c47]'}`}>{isPaid ? 'Pago' : formatBRL(saldo)}</span>
                       {isPaid ? (<>
                         <button type="button" onClick={() => sendClientReceiptWhats(r)} className="px-2.5 py-1.5 rounded-full bg-[#1db954] text-white text-[9px] font-black">Recibo</button>
-                        <button type="button" onClick={() => askConfirm({ title: 'Desfazer Baixa', message: `Voltar #${r.codigoReserva} (${r.nomePassageiro}) para Pendente?`, confirmLabel: 'Sim, desfazer', onConfirm: () => { setReservas(prev => prev.map(it => it.id === r.id ? { ...it, statusSaldoCliente: 'Pendente', valorSinal: 0 } : it)); showToast('Baixa desfeita! Voltou para Pendente.'); } })} className="px-2.5 py-1.5 rounded-full bg-rose-50 text-rose-600 text-[9px] font-black">Desfazer</button>
-                      </>) : (<>
-                        <span className="font-black text-[#0f5c47]">{formatBRL(saldo)}</span>
-                        <button type="button" onClick={() => setPartialSettleModal({ mode:'RECEBER', reservaId:r.id, label:`#${r.codigoReserva} • ${r.nomePassageiro}`, inputValor:saldo.toFixed(2).replace('.',','), data: getTodayISO(), forma: 'PIX' })} className="px-3 py-1.5 rounded-full bg-[#0f172a] text-white text-[10px] font-black">Baixar</button>
-                      </>)}
+                        <button type="button" onClick={() => askConfirm({ title: 'Desfazer Baixa', message: `Voltar #${r.codigoReserva} (${r.nomePassageiro}) para Pendente e remover a quitação do CFO?`, confirmLabel: 'Sim, desfazer', onConfirm: () => { setReservas(prev => prev.map(it => it.id === r.id ? { ...it, statusSaldoCliente: 'Pendente', valorSinal: it.valorSinalAntesQuitacao !== undefined ? it.valorSinalAntesQuitacao : it.valorSinal } : it)); setTransactions(prev => prev.filter(t => !(String(t.id||'').startsWith(`tx-quit-${r.codigoReserva}`)))); showToast('Baixa desfeita! Voltou para Pendente.'); } })} className="px-2.5 py-1.5 rounded-full bg-rose-50 text-rose-600 text-[9px] font-black">Desfazer</button>
+                      </>) : (
+                        <button type="button" onClick={() => setPartialSettleModal({ mode:'RECEBER', reservaId:r.id, label:`#${r.codigoReserva} • ${r.nomePassageiro}`, inputValor:saldo.toFixed(2).replace('.',','), dataPagamento: getTodayISO(), formaPagamento: 'PIX' })} className="px-3 py-1.5 rounded-full bg-[#0f172a] text-white text-[10px] font-black">Baixar</button>
+                      )}
                     </div>
                   </div>
                 );
               }) : pagarMotItems.map(item => {
                 const rest = Math.max(0, parseMoney(item.alocacao.valorRepasse) - parseMoney(item.alocacao.valorPago));
-                const isPaid = item.alocacao.statusPagamento === 'Pago' || rest <= 0;
+                const isPaid = item.alocacao.statusPagamento === 'Pago';
                 return (
                   <div key={item.key} className="bg-white rounded-3xl px-3.5 py-2.5 shadow-sm flex items-center justify-between gap-2 text-xs">
                     <div className="min-w-0"><div className="font-black truncate">{item.alocacao.motoristaNome}</div><div className="text-[10px] text-slate-400">#{item.reserva.codigoReserva} {item.reserva.nomePassageiro}</div></div>
-                    <div className="flex items-center gap-1.5 shrink-0">
+                    <div className="flex items-center gap-1 shrink-0">
+                      <span className={`font-black ${isPaid?'text-emerald-600':'text-rose-600'}`}>{isPaid ? 'Pago' : formatBRL(rest)}</span>
                       {isPaid ? (<>
                         <button type="button" onClick={() => sendDriverReceiptWhats(item.reserva, item.alocacao)} className="px-2.5 py-1.5 rounded-full bg-[#1db954] text-white text-[9px] font-black">Recibo</button>
-                        <button type="button" onClick={() => askConfirm({ title: 'Desfazer Pagamento', message: `Voltar repasse de ${item.alocacao.motoristaNome} (#${item.reserva.codigoReserva}) para Pendente?`, confirmLabel: 'Sim, desfazer', onConfirm: () => { setReservas(prev => prev.map(it => it.id !== item.reserva.id ? it : { ...it, alocacoes: (it.alocacoes||[]).map((a,idx) => (`${it.id}::${a.id||idx}` === item.key) ? { ...a, valorPago: 0, statusPagamento: 'Pendente' } : a) })); showToast('Pagamento desfeito!'); } })} className="px-2.5 py-1.5 rounded-full bg-rose-50 text-rose-600 text-[9px] font-black">Desfazer</button>
-                      </>) : (<>
-                        <span className="font-black text-rose-600">{formatBRL(rest)}</span>
-                        <button type="button" onClick={() => setPartialSettleModal({ mode:'PAGAR', reservaId:item.reserva.id, alocKey:item.key, label:`${item.alocacao.motoristaNome} (#${item.reserva.codigoReserva})`, inputValor:rest.toFixed(2).replace('.',','), data: getTodayISO(), forma: 'PIX' })} className="px-3 py-1.5 rounded-full bg-[#5c3621] text-white text-[10px] font-black">Pagar</button>
-                      </>)}
+                        <button type="button" onClick={() => askConfirm({ title: 'Desfazer Pagamento', message: `Voltar repasse de ${item.alocacao.motoristaNome} (#${item.reserva.codigoReserva}) para Pendente e remover do CFO?`, confirmLabel: 'Sim, desfazer', onConfirm: () => { setReservas(prev => prev.map(it => it.id !== item.reserva.id ? it : { ...it, alocacoes: (it.alocacoes||[]).map((a,idx) => (`${it.id}::${a.id||idx}` === item.key) ? { ...a, valorPago: 0, statusPagamento: 'Pendente' } : a) })); setTransactions(prev => prev.filter(t => !(t.categoria==='Motorista terceirizado' && String(t.descricao||'').includes(`#${item.reserva.codigoReserva}`) && String(t.descricao||'').includes(item.alocacao.motoristaNome)))); showToast('Pagamento desfeito!'); } })} className="px-2.5 py-1.5 rounded-full bg-rose-50 text-rose-600 text-[9px] font-black">Desfazer</button>
+                      </>) : (
+                        <button type="button" onClick={() => setPartialSettleModal({ mode:'PAGAR', reservaId:item.reserva.id, alocKey:item.key, label:`${item.alocacao.motoristaNome} (#${item.reserva.codigoReserva})`, inputValor:rest.toFixed(2).replace('.',','), dataPagamento: getTodayISO(), formaPagamento: 'PIX' })} className="px-3 py-1.5 rounded-full bg-[#5c3621] text-white text-[10px] font-black">Pagar</button>
+                      )}
                     </div>
                   </div>
                 );
@@ -1619,9 +1650,13 @@
                 {(cfoForm.tipo==='ENTRADA'?CFO_CATEGORIES_ENTRADA:CFO_CATEGORIES_SAIDA).map(c=><option key={c} value={c}>{c}</option>)}
               </select>
               <input type="text" placeholder="Descrição *" value={cfoForm.descricao} onChange={e=>setCfoForm({...cfoForm,descricao:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3 py-2 text-xs font-bold" />
+              <div className="flex items-center gap-3 px-1">
+                <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700"><input type="checkbox" checked={Boolean(cfoForm.comNotaFiscal)} onChange={e=>setCfoForm({...cfoForm,comNotaFiscal:e.target.checked})} className="w-4 h-4 rounded" /><span>Com Nota Fiscal</span></label>
+                <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700"><input type="checkbox" checked={Boolean(cfoForm.pagoPorSocios)} onChange={e=>setCfoForm({...cfoForm,pagoPorSocios:e.target.checked})} className="w-4 h-4 rounded" /><span>Pago por Sócios</span></label>
+              </div>
               <button onClick={()=>{
                 const val = parseMoney(cfoForm.valor); if(val<=0||!cfoForm.descricao.trim()){ showToast('Preencha valor e descrição.','error'); return; }
-                setTransactions(prev=>[{id:`tx-${Date.now()}`,...cfoForm,valor:val}, ...prev]); setCfoForm({...cfoForm,valor:'',descricao:''}); setCfoTab('PAINEL'); showToast('Lançamento salvo!');
+                setTransactions(prev=>[{id:`tx-${Date.now()}`,...cfoForm,valor:val}, ...prev]); setCfoForm({...cfoForm,valor:'',descricao:'',comNotaFiscal:false,pagoPorSocios:false}); setCfoTab('PAINEL'); showToast('Lançamento salvo!');
               }} className="w-full py-3 rounded-full bg-[#c27816] text-white font-black text-xs">SALVAR LANÇAMENTO</button>
             </div>
           )}
@@ -1684,13 +1719,10 @@
           {editingTxModal && (
             <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
               <div className="bg-white rounded-3xl p-4 max-w-sm w-full space-y-3 shadow-2xl">
-                <div className="flex justify-between items-center">
-                  <span className="font-black text-xs uppercase">✏️ Editar Lançamento</span>
-                  <button onClick={()=>setEditingTxModal(null)} className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center"><X className="w-4 h-4" /></button>
-                </div>
+                <div className="flex justify-between items-center"><span className="font-black text-xs uppercase">✏️ Editar Lançamento</span><button onClick={()=>setEditingTxModal(null)} className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center"><X className="w-4 h-4" /></button></div>
                 <div className="grid grid-cols-2 gap-2">
-                  <button type="button" onClick={()=>setEditingTxModal({...editingTxModal, tipo:'ENTRADA', categoria: CFO_CATEGORIES_ENTRADA[0]})} className={`py-2 rounded-full text-xs font-black ${editingTxModal.tipo!=='SAIDA'?'bg-[#0f5c47] text-white':'bg-slate-100'}`}>+ Entrada</button>
-                  <button type="button" onClick={()=>setEditingTxModal({...editingTxModal, tipo:'SAIDA', categoria: CFO_CATEGORIES_SAIDA[0]})} className={`py-2 rounded-full text-xs font-black ${editingTxModal.tipo==='SAIDA'?'bg-rose-600 text-white':'bg-slate-100'}`}>- Saída</button>
+                  <button type="button" onClick={()=>setEditingTxModal({...editingTxModal, tipo:'ENTRADA', categoria:CFO_CATEGORIES_ENTRADA[0]})} className={`py-2 rounded-full text-xs font-black ${editingTxModal.tipo!=='SAIDA'?'bg-[#0f5c47] text-white':'bg-slate-100'}`}>+ Entrada</button>
+                  <button type="button" onClick={()=>setEditingTxModal({...editingTxModal, tipo:'SAIDA', categoria:CFO_CATEGORIES_SAIDA[0]})} className={`py-2 rounded-full text-xs font-black ${editingTxModal.tipo==='SAIDA'?'bg-rose-600 text-white':'bg-slate-100'}`}>- Saída</button>
                 </div>
                 <div className="grid grid-cols-2 gap-2">
                   <input type="date" value={editingTxModal.data||''} onChange={e=>setEditingTxModal({...editingTxModal, data:e.target.value})} className="bg-slate-50 border rounded-2xl px-3 py-2 text-xs font-bold" />
@@ -1700,10 +1732,25 @@
                   {(editingTxModal.tipo==='SAIDA'?CFO_CATEGORIES_SAIDA:CFO_CATEGORIES_ENTRADA).map(c=><option key={c} value={c}>{c}</option>)}
                 </select>
                 <input type="text" value={editingTxModal.descricao||''} onChange={e=>setEditingTxModal({...editingTxModal, descricao:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3 py-2 text-xs font-bold" />
+                <div className="flex items-center gap-3 px-1">
+                  <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700"><input type="checkbox" checked={Boolean(editingTxModal.comNotaFiscal)} onChange={e=>setEditingTxModal({...editingTxModal,comNotaFiscal:e.target.checked})} className="w-4 h-4 rounded" /><span>Com Nota Fiscal</span></label>
+                  <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700"><input type="checkbox" checked={Boolean(editingTxModal.pagoPorSocios)} onChange={e=>setEditingTxModal({...editingTxModal,pagoPorSocios:e.target.checked})} className="w-4 h-4 rounded" /><span>Pago por Sócios</span></label>
+                </div>
                 <div className="grid grid-cols-2 gap-2">
                   <button type="button" onClick={()=>askConfirm({ title:'Excluir Lançamento', message:`Excluir "${editingTxModal.descricao}"?`, confirmLabel:'Sim, excluir', onConfirm:()=>{ setTransactions(prev=>prev.filter(t=>t.id!==editingTxModal.id)); setEditingTxModal(null); showToast('Lançamento excluído!'); } })} className="py-2.5 rounded-full bg-rose-50 text-rose-600 font-black text-xs">Excluir</button>
-                  <button type="button" onClick={()=>{ const val=parseMoney(editingTxModal.valor); if(val<=0){ showToast('Valor inválido.','error'); return; } setTransactions(prev=>prev.map(t=>t.id===editingTxModal.id?{...editingTxModal, valor:val}:t)); setEditingTxModal(null); showToast('Lançamento atualizado!'); }} className="py-2.5 rounded-full bg-[#c27816] text-white font-black text-xs">Salvar</button>
+                  <button type="button" onClick={()=>{ const val=parseMoney(editingTxModal.valor); if(val<=0){ showToast('Valor inválido.','error'); return; } setTransactions(prev=>prev.map(t=>t.id===editingTxModal.id?{...editingTxModal,valor:val}:t)); setEditingTxModal(null); showToast('Lançamento atualizado!'); }} className="py-2.5 rounded-full bg-[#c27816] text-white font-black text-xs">Salvar</button>
                 </div>
+              </div>
+            </div>
+          )}
+
+          {editingAlocModal && (
+            <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+              <div className="bg-white rounded-3xl p-4 max-w-sm w-full space-y-3 shadow-2xl">
+                <div className="flex justify-between items-center"><span className="font-black text-xs uppercase">✏️ Editar Repasse</span><button onClick={()=>setEditingAlocModal(null)} className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center"><X className="w-4 h-4" /></button></div>
+                <div className="text-xs font-bold">{editingAlocModal.motoristaNome}</div>
+                <input type="text" inputMode="decimal" value={editingAlocModal.valorRepasse} onChange={e=>setEditingAlocModal({...editingAlocModal,valorRepasse:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3 py-2 text-sm font-black" />
+                <button type="button" onClick={()=>{ const val=parseMoney(editingAlocModal.valorRepasse); if(val<0){ showToast('Valor inválido.','error'); return; } setReservas(prev=>prev.map(r=>r.id!==editingAlocModal.reservaId?r:{...r,alocacoes:(r.alocacoes||[]).map((a,i)=>i===editingAlocModal.idx?{...a,valorRepasse:val}:a)})); setEditingAlocModal(null); showToast('Repasse atualizado!'); }} className="w-full py-2.5 rounded-full bg-[#5c3621] text-white font-black text-xs">Salvar Repasse</button>
               </div>
             </div>
           )}
@@ -1807,13 +1854,16 @@
                 <input type="text" inputMode="decimal" value={partialSettleModal.inputValor} onChange={e=>setPartialSettleModal({...partialSettleModal,inputValor:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3 py-2 text-sm font-black" />
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <label className="block text-[8px] font-black text-slate-400 uppercase mb-1">DATA</label>
-                    <input type="date" value={partialSettleModal.data || getTodayISO()} onChange={e=>setPartialSettleModal({...partialSettleModal,data:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-2.5 py-2 text-xs font-bold" />
+                    <label className="block text-[8px] font-black text-slate-400 uppercase mb-1">DATA PAGAMENTO</label>
+                    <input type="date" value={partialSettleModal.dataPagamento||getTodayISO()} onChange={e=>setPartialSettleModal({...partialSettleModal,dataPagamento:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3 py-2 text-xs font-bold" />
                   </div>
                   <div>
                     <label className="block text-[8px] font-black text-slate-400 uppercase mb-1">FORMA</label>
-                    <select value={partialSettleModal.forma || 'PIX'} onChange={e=>setPartialSettleModal({...partialSettleModal,forma:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-2.5 py-2 text-xs font-bold">
-                      {PAYMENT_METHODS.map(m => <option key={m} value={m}>{m}</option>)}
+                    <select value={partialSettleModal.formaPagamento||'PIX'} onChange={e=>setPartialSettleModal({...partialSettleModal,formaPagamento:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3 py-2 text-xs font-bold">
+                      <option value="PIX">PIX</option>
+                      <option value="Cartão">Cartão</option>
+                      <option value="Dinheiro">Dinheiro</option>
+                      <option value="Link">Link</option>
                     </select>
                   </div>
                 </div>
@@ -1821,16 +1871,17 @@
                   <button type="button" onClick={()=>setPartialSettleModal(null)} className="py-2.5 rounded-full bg-slate-100 text-slate-700 font-black text-xs">Cancelar</button>
                   <button type="button" onClick={()=>{
                     const val = parseMoney(partialSettleModal.inputValor);
-                    const dataPgto = partialSettleModal.data || getTodayISO();
-                    const formaPgto = partialSettleModal.forma || 'PIX';
                     if(val<=0){ showToast('Informe um valor válido.','error'); return; }
+                    const dataPgto = partialSettleModal.dataPagamento || getTodayISO();
+                    const formaPgto = partialSettleModal.formaPagamento || 'PIX';
                     if(partialSettleModal.mode==='RECEBER'){
                       const r = reservas.find(x=>x.id===partialSettleModal.reservaId);
                       if(r){
                         const total = parseMoney(r.valorTotal);
-                        const novoSinal = Math.min(total, parseMoney(r.valorSinal)+val);
+                        const sinalAntes = parseMoney(r.valorSinal);
+                        const novoSinal = Math.min(total, sinalAntes+val);
                         const quitou = novoSinal >= total - 0.01;
-                        setReservas(prev=>prev.map(it=>it.id===r.id?{...it,valorSinal:quitou?total:novoSinal,statusSaldoCliente:quitou?'Pago':'Pendente',dataUltimoPagamento:dataPgto,formaPagamento:formaPgto}:it));
+                        setReservas(prev=>prev.map(it=>it.id===r.id?{...it,valorSinalAntesQuitacao:quitou?sinalAntes:it.valorSinalAntesQuitacao,valorSinal:quitou?total:novoSinal,statusSaldoCliente:quitou?'Pago':'Pendente',dataUltimoPagamento:dataPgto,formaPagamento:formaPgto}:it));
                         setTransactions(prev=>[{id:`tx-quit-${r.codigoReserva}-${Date.now()}`,tipo:'ENTRADA',data:dataPgto,categoria:quitou?'Quitação de Saldo':'Sinal Serviços',descricao:`${quitou?'Quitação':'Baixa Parcial'} (${formaPgto}) #${r.codigoReserva} - ${r.nomePassageiro}`,valor:val},...prev]);
                         showToast(quitou?'Recebimento quitado!':'Baixa parcial lançada!');
                       }
@@ -1864,9 +1915,8 @@
                 <div className="grid grid-cols-2 gap-1.5">
                   {['Aguardando', 'Follow-up', 'Vendidos', 'Não Fechados'].map(st => (
                     <button key={st} type="button" onClick={() => {
-                      if (st === 'Vendidos') {
-                        handleConvertLeadToVoucher(selectedLeadMinuta);
-                      } else {
+                      if (st === 'Vendidos') { handleConvertLeadToVoucher(selectedLeadMinuta); }
+                      else {
                         setLeads(prev => prev.map(l => l.id === selectedLeadMinuta.id ? { ...l, status: st } : l));
                         setSelectedLeadMinuta({ ...selectedLeadMinuta, status: st });
                         showToast(`Status alterado para ${st}!`);
