@@ -344,7 +344,10 @@
         if (Array.isArray(raw.reservas)) setReservas(raw.reservas);
         if (Array.isArray(raw.leads)) setLeads(raw.leads);
         if (Array.isArray(raw.transactions)) setTransactions(raw.transactions);
-        if (Array.isArray(raw.templates) && raw.templates.length) setTemplates(raw.templates);
+        if (Array.isArray(raw.templates) && raw.templates.length) {
+          const cleanTpl8a = DEFAULT_TEMPLATES.find(t => t.id === 'tpl-8a');
+          setTemplates(raw.templates.map(t => (t.id === 'tpl-8a' && cleanTpl8a) ? cleanTpl8a : t));
+        }
       };
 
       useEffect(() => {
@@ -609,6 +612,10 @@
         let res = String(tplText || '');
         if (!vooFormatado) {
           res = res.replace(/^✈️\s*\*?Voo:\*?\s*\{\{voo\}\}\n?/gm, '');
+        }
+        // Evita título duplicado quando um modelo antigo já traz "Obs / Cadeirinhas:" antes de {{obs}}
+        if (obsBlock) {
+          res = res.replace(/📝\s*\*?Obs\s*\/\s*Cadeirinhas(?:\s*\/\s*Pet)?:\*?\s*\{\{obs\}\}/gi, '{{obs}}');
         }
         Object.entries(map).forEach(([k,v]) => { res = res.split(k).join(String(v)); });
         return res.replace(/\n{3,}/g, '\n\n');
