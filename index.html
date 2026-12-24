@@ -22,6 +22,18 @@
       -webkit-tap-highlight-color: transparent;
     }
   </style>
+  <script>
+    window.addEventListener('error', function (e) {
+      var box = document.getElementById('err-box');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'err-box';
+        box.style.cssText = 'position:fixed;inset:12px;z-index:99999;background:#fff1f2;color:#9f1239;border:2px solid #e11d48;border-radius:16px;padding:16px;font-family:monospace;font-size:12px;overflow:auto;white-space:pre-wrap;';
+        document.body.appendChild(box);
+      }
+      box.textContent += 'ERRO: ' + (e.message || e) + '\nLinha: ' + (e.lineno || '?') + '\n\n';
+    });
+  </script>
 </head>
 <body>
   <div id="root"></div>
@@ -152,7 +164,6 @@
     function buildFlightRadarUrl(vooStr) {
       if (!vooStr) return '';
       const raw = String(vooStr).toUpperCase().replace(/[^A-Z0-9\s]/g, ' ');
-      // Procura padrões de código de voo IATA (ex: LA3420, G31234, AD4567, JJ3420)
       const match = raw.match(/\b([A-Z]{2}|G3|2Z|AD|LA|JJ|AZ|TP|AF|KL|IB|AA|UA|DL)\s*(\d{2,4})\b/);
       if (!match) return '';
       const code = `${match[1]}${match[2]}`.toLowerCase();
@@ -257,7 +268,8 @@
         tipoServico: 'IDA_VOLTA', origemIda: 'Aeroporto de Porto Alegre', destinoIda: 'Hotel Gramado/Canela', vooIda: '',
         origemVolta: 'Hotel Gramado/Canela', destinoVolta: 'Aeroporto de Porto Alegre', vooVolta: '',
         temPet: false, nomePet: '', bebeConforto: 0, cadeirinha: 0, assentoElevacao: 0, paradas: 'Foto no Pórtico', restaurantes: '',
-        veiculo: 'Sedan', pax: 2, valorIda: '', valorVolta: '', sinalPct: 10
+        veiculo: 'Sedan', veiculosExtras: [], temMaleiro: false, valorMaleiro: '', temReboque: false, valorReboque: '',
+        temRecepcaoVip: false, valorRecepcaoVip: '100', pax: 2, valorIda: '', valorVolta: '', sinalPct: 10
       };
       const [orcStep, setOrcStep] = useState(1);
       const [editingLeadId, setEditingLeadId] = useState(null);
@@ -276,10 +288,11 @@
       const [editingPackageModal, setEditingPackageModal] = useState(null);
 
       const [editingReservaId, setEditingReservaId] = useState(null);
+      const [reservaClienteSelecionadoId, setReservaClienteSelecionadoId] = useState('');
       const [reservaForm, setReservaForm] = useState({
         codigoReserva: 'TC-1341', tipoServico: 'IN', dataServico: getTodayISO(), horaEmbarque: '12:00', nomePassageiro: '', telefone: '', cpfCliente: '',
         pax: '02', malas: '02', vooCia: '', veiculoSolicitado: 'Sedan', statusSaldoCliente: 'Pendente', origem: '', destino: '', valorTotal: '', valorSinal: '',
-        bebeConforto: false, cadeirinha: false, assentoElevacao: false, temPet: false, observacoes: ''
+        bebeConforto: false, cadeirinha: false, assentoElevacao: false, temPet: false, temRecepcaoVip: false, temReboque: false, temMaleiro: false, observacoes: ''
       });
       const [selectedVoucherId, setSelectedVoucherId] = useState('');
       const [bancoSearch, setBancoSearch] = useState('');
@@ -352,63 +365,43 @@
 
       const clientsWithAvailableCredit = useMemo(() => clients.filter(c => Boolean(c.temCredito) && (c.creditoStatus || 'DISPONIVEL') === 'DISPONIVEL' && (parseMoney(c.creditoValor) > 0 || Boolean(String(c.creditoDescricao||'').trim()))), [clients]);
       const orcTotals = useMemo(() => {
-        const ida = parseMoney(orcForm.valorIda);
-        const volta = orcForm.tipoServico === 'IDA_VOLTA' ? parseMoney(orcForm.valorVolta) : 0;
-        const total = ida + volta;
+        const ida = orcForm.tipoServico !== 'SO_VOLTA' ? parseMoney(orcForm.valorIda) : 0;
+        const volta = (orcForm.tipoServico === 'IDA_VOLTA' || orcForm.tipoServico === 'SO_VOLTA') ? parseMoney(orcForm.valorVolta) : 0;
+        const maleiro = orcForm.temMaleiro ? parseMoney(orcForm.valorMaleiro) : 0;
+        const reboque = orcForm.temReboque ? parseMoney(orcForm.valorReboque) : 0;
+        const vip = orcForm.temRecepcaoVip ? parseMoney(orcForm.valorRecepcaoVip) : 0;
+        const total = ida + volta + maleiro + reboque;
+        const totalComVip = total + vip;
         const pct = Math.max(0, Math.min(100, Number(orcForm.sinalPct)||0));
         const sinal = Number(((total*pct)/100).toFixed(2));
-        return { ida, volta, total, pct, sinal, restante: Math.max(0, Number((total-sinal).toFixed(2))) };
+        return { ida, volta, maleiro, reboque, vip, total, totalComVip, pct, sinal, restante: Math.max(0, Number((total-sinal).toFixed(2))) };
       }, [orcForm]);
 
-      const voucherHeaderStats = useMemo(() => ({
-        servicos: reservas.length, pax: reservas.reduce((a,r)=>a+(Number(r.pax)||0),0), clientes: clients.length,
-        aCobrar: reservas.filter(r=>r.statusSaldoCliente!=='Pago').length,
-        semMotAmanhaCount: reservas.filter(r=>r.dataServico===amanhaISO && (r.alocacoes||[]).length===0).length,
-        pagarMotCount: reservas.reduce((a,r)=>a+(r.alocacoes||[]).filter(al=>al.statusPagamento!=='Pago').length,0)
-      }), [reservas, clients, amanhaISO]);
-
-      const filteredAlocar = useMemo(() => {
-        return [...reservas].filter(r => {
-          if (alocarFilter === 'DE_ATE' || alocarStartDate || alocarEndDate) {
-            if (alocarStartDate && r.dataServico < alocarStartDate) return false;
-            if (alocarEndDate && r.dataServico > alocarEndDate) return false;
-          } else {
-            if (alocarFilter==='HOJE' && r.dataServico!==todayISO) return false;
-            if (alocarFilter==='AMANHA' && r.dataServico!==amanhaISO) return false;
-            if (alocarFilter==='PROX7' && (r.dataServico<todayISO||r.dataServico>next7ISO)) return false;
-          }
-          const hasMot = (r.alocacoes||[]).length>0;
-          if (alocarDriverStatus==='SEM_MOT' && hasMot) return false;
-          if (alocarDriverStatus==='COM_MOT' && !hasMot) return false;
-          return true;
-        }).sort((a,b)=>`${a.dataServico||''} ${a.horaEmbarque||''}`.localeCompare(`${b.dataServico||''} ${b.horaEmbarque||''}`));
-      }, [reservas, alocarFilter, alocarStartDate, alocarEndDate, alocarDriverStatus, todayISO, amanhaISO, next7ISO]);
-
-      const activeAlocar = filteredAlocar.find(r=>r.id===alocarSelectedReservaId) || filteredAlocar[0] || null;
-
-      // Detecção de conflito de horário do motorista (ANTES do return condicional do PIN!)
-      const driverConflict = useMemo(() => {
-        if (!activeAlocar || !alocarForm.motoristaId) return null;
-        const targetMins = timeToMinutes(activeAlocar.horaEmbarque);
-        if (targetMins === null) return null;
-        for (const r of reservas) {
-          if (r.id === activeAlocar.id || r.dataServico !== activeAlocar.dataServico) continue;
-          const rMins = timeToMinutes(r.horaEmbarque);
-          if (rMins === null) continue;
-          const hasSameDrv = (r.alocacoes || []).some(a => a.motoristaId === alocarForm.motoristaId);
-          if (hasSameDrv && Math.abs(rMins - targetMins) < 180) {
-            return r;
-          }
-        }
-        return null;
-      }, [activeAlocar, alocarForm.motoristaId, reservas]);
+      const voucherHeaderStats = useMemo(() => {
+        const servicos = reservas.length;
+        const pax = reservas.reduce((a, r) => a + (parseInt(r.pax, 10) || 0), 0);
+        const aCobrar = reservas.filter(r => r.statusSaldoCliente !== 'Pago').length;
+        const semMotAmanhaCount = reservas.filter(r => r.dataServico === amanhaISO && (r.alocacoes || []).length === 0).length;
+        const pagarMotCount = reservas.reduce((a, r) => a + (r.alocacoes || []).filter(al => al.statusPagamento !== 'Pago').length, 0);
+        return { servicos, pax, clientes: clients.length, aCobrar, semMotAmanhaCount, pagarMotCount };
+      }, [reservas, clients, amanhaISO]);
 
       const handleDownloadJsonBackup = () => {
-        const payload = { systemPin, reportPhone, cadasturUrl, marcoZero, cfoMarcoZero, campaigns, packages, drivers, clients, reservas, leads, transactions, templates, exportedAt: new Date().toISOString() };
+        const payload = { systemPin, reportPhone, cadasturUrl, marcoZero, cfoMarcoZero, campaigns, packages, drivers, clients, reservas, leads, transactions, templates, updatedAt: new Date().toISOString() };
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a'); a.href = url; a.download = `trilho-charme-backup-${getTodayISO()}.json`; a.click(); URL.revokeObjectURL(url);
         showToast('Backup JSON baixado!');
+      };
+
+      const formatFrotaResumo = (form) => {
+        const extras = Array.isArray(form.veiculosExtras) ? form.veiculosExtras.filter(v => v && v.tipo) : [];
+        let base = extras.length > 0 ? [`1x ${form.veiculo || 'Sedan'}`, ...extras.map(v => `${v.qtd || 1}x ${v.tipo}`)].join(' + ') : (form.veiculo || 'Sedan');
+        const ads = [];
+        if (form.temMaleiro) ads.push('Maleiro de Teto');
+        if (form.temReboque) ads.push('Reboque de Bagagem');
+        if (ads.length > 0) base += ` + ${ads.join(' + ')}`;
+        return base;
       };
       const handleExportCsvContador = () => {
         const header = 'Data;Tipo;Categoria;Descricao;Valor;NotaFiscal;PagoPorSocios';
@@ -460,53 +453,113 @@
       };
 
       const buildOrcamentoText = (form) => {
-        const ida = parseMoney(form.valorIda);
-        const volta = form.tipoServico === 'IDA_VOLTA' ? parseMoney(form.valorVolta) : 0;
-        const total = ida + volta;
+        const isSoIda = form.tipoServico === 'SO_IDA' || form.tipoServico === 'TOUR';
+        const isSoVolta = form.tipoServico === 'SO_VOLTA';
+        const ida = !isSoVolta ? parseMoney(form.valorIda) : 0;
+        const volta = (form.tipoServico === 'IDA_VOLTA' || isSoVolta) ? parseMoney(form.valorVolta) : 0;
+        const maleiro = form.temMaleiro ? parseMoney(form.valorMaleiro) : 0;
+        const reboque = form.temReboque ? parseMoney(form.valorReboque) : 0;
+        const vip = form.temRecepcaoVip ? parseMoney(form.valorRecepcaoVip) : 0;
+        const total = ida + volta + maleiro + reboque;
         const pct = Math.max(0, Math.min(100, Number(form.sinalPct) || 0));
         const sinal = (total * pct) / 100;
         const restante = Math.max(0, total - sinal);
-        const servicoTitulo = form.tipoServico === 'IDA_VOLTA' ? 'Transfer IN/OUT' : form.tipoServico === 'SO_IDA' ? 'Transfer IN (Chegada)' : form.tipoServico === 'SO_VOLTA' ? 'Transfer OUT (Retorno)' : 'City Tour Privativo';
+        const servicoTitulo = form.tipoServico === 'IDA_VOLTA' ? 'Transfer IN/OUT' : form.tipoServico === 'SO_IDA' ? 'Transfer IN (Chegada)' : isSoVolta ? 'Transfer OUT (Retorno)' : 'City Tour Privativo';
         const paxStr = String(form.pax || 2).padStart(2, '0');
+        const frotaStr = formatFrotaResumo(form);
+
         const accList = [];
-        if (Number(form.bebeConforto) > 0) accList.push('Bebê Conforto');
-        if (Number(form.cadeirinha) > 0) accList.push('Cadeirinha');
-        if (Number(form.assentoElevacao) > 0) accList.push('Assento Elevado');
+        if (Number(form.bebeConforto) > 0) accList.push('👶 Bebê Conforto');
+        if (Number(form.cadeirinha) > 0) accList.push('💺 Cadeirinha');
+        if (Number(form.assentoElevacao) > 0) accList.push('🪑 Assento Elevado');
+        if (form.temPet) accList.push(`🐾 Pet: ${form.nomePet || 'Sim'}`);
+
         const lines = [
-          `Olá, *${form.nomeCliente || 'Viajante'}*! 👋 Que alegria ter você com a gente!`, ``,
-          `Tudo bem? Preparamos o seu orçamento com muito carinho. Estamos muito felizes pelo seu interesse em viajar conosco para a Serra Gaúcha! 🏔️✨`, ``,
-          `Oferecemos o serviço de *${servicoTitulo}* para até ${paxStr} passageiros, em *${form.veiculo || 'Sedan'}* 🚘.`
+          `Olá, *${form.nomeCliente || 'Viajante'}*! ✨ Tudo pronto pro seu transfer na Serra Gaúcha!`,
+          ``,
+          `🚗 *${servicoTitulo}* • ${paxStr} pax`,
+          `*${frotaStr}*`,
+          ``
         ];
-        if (accList.length > 0 || form.temPet) lines.push(`👶 *Acessórios / Pet:* ${[...accList, form.temPet ? `Pet (${form.nomePet || 'Sim'})` : null].filter(Boolean).join(' • ')}`);
+
+        if (!isSoVolta) {
+          lines.push(`📅 *Ida — ${formatShortDateBR(form.dataIda)}:* ${simplifyLocationForGroup(form.origemIda)} ➔ ${simplifyLocationForGroup(form.destinoIda)}`);
+        }
+        if (form.tipoServico === 'IDA_VOLTA' || isSoVolta) {
+          lines.push(`📅 *Volta — ${formatShortDateBR(form.dataVolta)}:* ${simplifyLocationForGroup(form.origemVolta || form.destinoIda)} ➔ ${simplifyLocationForGroup(form.destinoVolta || form.origemIda)}`);
+        }
         lines.push(``);
-        if (form.tipoServico !== 'SO_VOLTA') {
-          lines.push(`📍 *Trajeto (Ida):* de ${form.origemIda || 'Aeroporto de Porto Alegre'} até ${form.destinoIda || 'Hotel Gramado/Canela'} no dia *${formatDateBR(form.dataIda)}*`);
-          lines.push(`💰 *Valor da ida:* ${formatBRL(ida)}`); lines.push(``);
+
+        if (accList.length > 0) {
+          lines.push(`🚨 *Inclusos:* ${accList.join(' • ')}`);
+          lines.push(``);
         }
-        if (form.tipoServico === 'IDA_VOLTA' || form.tipoServico === 'SO_VOLTA') {
-          lines.push(`📍 *Retorno (Volta):* de ${form.origemVolta || form.destinoIda || 'Hotel Gramado/Canela'} até ${form.destinoVolta || 'Aeroporto de Porto Alegre'} no dia *${formatDateBR(form.dataVolta)}*`);
-          lines.push(`💰 *Valor da volta:* ${formatBRL(volta)}`); lines.push(``);
+
+        lines.push(`💰 *VALOR TOTAL:* *${formatBRL(total)}*`);
+        lines.push(`_(Sinal de apenas *${pct}% = ${formatBRL(sinal)}* pra travar o carro • os outros *${formatBRL(restante)}* você só paga no dia da chegada!)_`);
+
+        if (form.temRecepcaoVip && vip > 0) {
+          lines.push(``);
+          lines.push(`🌟 *Opcional Recepção VIP no saguão* (placa c/ seu nome): *${formatBRL(total + vip)}* (+${formatBRL(vip)})`);
         }
-        lines.push(
-          `✨ *VALOR TOTAL:* *${formatBRL(total)}*`, ``,
-          `💡 _Viajando com um grupo maior? Também oferecemos Vans e Micro-ônibus! Consulte nossos valores._ 🚐`, ``,
-          `➖ ➖ ➖ ➖ ➖ ➖ ➖`, ``, `✅ *RESERVA E PAGAMENTO* 💳`, ``,
-          `Para garantir a sua data e bloquear o veículo na nossa agenda, solicitamos um sinal de apenas *${pct}% do valor total* (${formatBRL(sinal)}). O pagamento pode ser feito de forma rápida via Pix! 📱`,
-          `🔑 *Chave PIX (CNPJ):* 54.201.522/0001-80 • Favorecido: Gustavo Pereira de Souza (InfinitePay)`, ``,
-          `*LEMBRANDO QUE EMITIMOS NOTA FISCAL E VOUCHERS DOS SERVIÇOS E SOMOS UMA EMPRESA CREDENCIADA PELA CADASTUR. 📋🛡️*`,
-          `🔗 *CONFIRA NOSSO CERTIFICADO:* ${cadasturUrl || CADASTUR_CERT_URL}`, ``,
-          `Após o pagamento do sinal, pedimos que nos envie o comprovante e os seguintes dados para agilizarmos seu cadastro VIP: 📋`, ``,
-          `1️⃣ Nome completo dos viajantes`, `2️⃣ Um CPF para emissão da nota fiscal`, `3️⃣ Datas de ida e volta 📅`, `4️⃣ Número dos voos (ida e volta) ✈️`, `5️⃣ Horários dos voos (ida e volta) ⏰`,
-          `6️⃣ Nome do hotel ou endereço completo da hospedagem 🏨`, `7️⃣ Cidade de origem 🏙️`, `8️⃣ Instagram de vocês 📸`, `9️⃣ Viajam com Pet? Se sim, qual o nomezinho dele(a)? 🐶🐱`, `🔟 Necessitam de bebê conforto, cadeirinha ou assento elevado? 👶`, ``,
-          `O valor restante (*${formatBRL(restante)}*) será pago tranquilamente no dia da chegada.`, ``,
-          `Aceitamos Pix ou Cartão de Crédito à vista (ou parcelado em até 12x com taxas da maquininha).`, ``,
-          `➖ ➖ ➖ ➖ ➖ ➖ ➖`, ``, `🚘 *COMO FUNCIONA O NOSSO SERVIÇO?*`, ``,
-          `Um dia antes da sua chegada, entraremos em contato para informar o *nome do seu motorista*, *modelo* e *placa do veículo*. 🤝`, ``,
-          `📍 *Paradas programadas:*`, `➡️ ${form.paradas || 'Foto no Pórtico'}`
-        );
-        if (form.restaurantes) lines.push(`➡️ Restaurante indicado: ${form.restaurantes}`);
-        lines.push(``, `📲 Acompanhe nosso trabalho no Instagram: *@trilhoecharme*`, ``, `Atenciosamente,`, `*Trilho & Charme*`);
+
+        if (form.paradas) {
+          lines.push(``);
+          lines.push(`📍 *Paradas:* ${form.paradas}${form.restaurantes ? ` • 🍽️ ${form.restaurantes}` : ''}`);
+        }
+
+        lines.push(``);
+        lines.push(`🛡️ *Zero risco:* CNPJ ativo, *Cadastur*, Nota Fiscal e Voucher oficial.`);
+        lines.push(``);
+        lines.push(`Posso travar a sua data? Se sim, já te mando o Pix de *${formatBRL(sinal)}* e a fichinha rápida! 🚀`);
         return lines.join('\n');
+      };
+
+      const buildPixSinalText = (form) => {
+        const isSoVolta = form.tipoServico === 'SO_VOLTA';
+        const ida = !isSoVolta ? parseMoney(form.valorIda) : 0;
+        const volta = (form.tipoServico === 'IDA_VOLTA' || isSoVolta) ? parseMoney(form.valorVolta) : 0;
+        const maleiro = form.temMaleiro ? parseMoney(form.valorMaleiro) : 0;
+        const reboque = form.temReboque ? parseMoney(form.valorReboque) : 0;
+        const total = ida + volta + maleiro + reboque;
+        const pct = Math.max(0, Math.min(100, Number(form.sinalPct) || 0));
+        const sinal = form.valorSinal !== undefined ? parseMoney(form.valorSinal) : (total * pct) / 100;
+        const restante = Math.max(0, (parseMoney(form.valorTotal) || total) - sinal);
+        return [
+          `Perfeito, *${form.nomeCliente || 'Viajante'}*! 🙌 Vamos travar a sua data agora!`,
+          ``,
+          `💳 *SINAL PARA RESERVA (${pct}%):* *${formatBRL(sinal)}*`,
+          `_(Restante de *${formatBRL(restante)}* pago só no dia da chegada — Pix ou Cartão até 12x)_`,
+          ``,
+          `🔑 *Chave PIX (CNPJ) — Toque e segure para copiar:*`,
+          `54.201.522/0001-80`,
+          `👤 Gustavo Pereira de Souza • InfinitePay`,
+          ``,
+          `🛡️ *Certificado Cadastur:* ${cadasturUrl || CADASTUR_CERT_URL}`,
+          ``,
+          `Assim que fizer o Pix, me manda o comprovante por aqui! 🚀`
+        ].join('\n');
+      };
+
+      const buildFichaCadastroText = (form) => {
+        const isSoIda = form.tipoServico === 'SO_IDA' || form.tipoServico === 'TOUR';
+        const isSoVolta = form.tipoServico === 'SO_VOLTA';
+        const trecho = isSoIda ? 'da ida' : isSoVolta ? 'da volta' : 'ida e volta';
+        return [
+          `📋 *FICHA RÁPIDA DE CADASTRO — TRILHO & CHARME*`,
+          `_(É só copiar esta mensagem, preencher e nos enviar junto com o comprovante do sinal 😊)_`,
+          ``,
+          `1. Nome completo dos viajantes: `,
+          `2. CPF (para Nota Fiscal): `,
+          `3. Data(s) (${trecho}): `,
+          `4. Número do(s) voo(s) (${trecho}): `,
+          `5. Horário(s) do(s) voo(s) (${trecho}): `,
+          `6. Hotel ou endereço completo: `,
+          `7. Cidade de origem: `,
+          `8. Instagram de vocês: `,
+          `9. Viajam com Pet? (Se sim, nome e porte): `,
+          `10. Precisam de bebê conforto, cadeirinha ou assento elevado? `
+        ].join('\n');
       };
 
       const renderSmartTemplateText = (tplText, reserva, destino = 'CLIENTE') => {
@@ -544,13 +597,11 @@
           '{{placa}}': firstAloc.placa || drvObj.placa || 'A confirmar'
         };
         let res = String(tplText || '');
-        // Garante que modelos antigos salvos no celular (1 e 8B) também fiquem inteligentes em OUT/TOUR/CIDADE
         if (tipo !== 'IN') {
           res = res
             .replace(/Passando para confirmar que serei o seu motorista responsável pelo trajeto até a Serra Gaúcha\. Faremos uma viagem segura e muito tranquila!\s*🚗🏔️/g, introMotorista)
             .replace(/Por gentileza, peço apenas que me avise no momento em que estiver embarcando no voo\. Assim, consigo monitorar tudo em tempo real e estar a postos no momento exato do seu desembarque\.\s*✈️\s*Excelente voo e até breve!\s*🌟/g, rodapeMotorista);
         }
-        // Remove a linha do voo caso esteja em branco
         if (!vooFormatado) {
           res = res.replace(/^✈️\s*\*?Voo:\*?\s*\{\{voo\}\}\n?/gm, '');
         }
@@ -569,11 +620,15 @@
             const codeIda = generateReservaCode(reservas);
             const nextReservas = [];
             const obsParts = [];
+            if (lead.temRecepcaoVip) obsParts.push('🪧 RECEPÇÃO VIP (Saguão c/ Plaquinha)');
+            if (lead.temReboque) obsParts.push('🧳 Reboque de Bagagem');
+            if (lead.temMaleiro) obsParts.push('🧳 Maleiro de Teto');
             if (Number(lead.bebeConforto) > 0) obsParts.push('Bebê Conforto');
             if (Number(lead.cadeirinha) > 0) obsParts.push('Cadeirinha');
             if (Number(lead.assentoElevacao) > 0) obsParts.push('Assento Elevado');
             if (lead.temPet) obsParts.push(`Pet: ${lead.nomePet || 'Sim'}`);
             if (lead.paradas) obsParts.push(`Paradas: ${lead.paradas}`);
+            const frotaVoucher = formatFrotaResumo(lead);
             const horaSaidaHotelVolta = subtractFourHoursFromTime(lead.horaVooVolta || '16:00');
             if (isRoundTrip) {
               const codeVolta = generateReservaCode([...reservas, { codigoReserva: codeIda }]);
@@ -583,7 +638,7 @@
                 dataServico: lead.dataIda || getTodayISO(), horaEmbarque: lead.horaVooIda || '12:00',
                 nomePassageiro: lead.nomeCliente, telefone: lead.whatsapp || '', cpfCliente: lead.cpf || '',
                 pax: String(lead.pax || 2).padStart(2, '0'), malas: String(lead.pax || 2).padStart(2, '0'),
-                vooCia: lead.vooIda || '', veiculoSolicitado: lead.veiculo || 'Sedan',
+                vooCia: lead.vooIda || '', veiculoSolicitado: frotaVoucher,
                 statusSaldoCliente: sinal >= total && total > 0 ? 'Pago' : 'Pendente',
                 origem: lead.origemIda || 'Aeroporto de Porto Alegre', destino: lead.destinoIda || 'Hotel Gramado/Canela',
                 valorTotal: total, valorSinal: sinal,
@@ -596,7 +651,7 @@
                 dataServico: lead.dataVolta || lead.dataIda || getTodayISO(), horaEmbarque: horaSaidaHotelVolta,
                 nomePassageiro: lead.nomeCliente, telefone: lead.whatsapp || '', cpfCliente: lead.cpf || '',
                 pax: String(lead.pax || 2).padStart(2, '0'), malas: String(lead.pax || 2).padStart(2, '0'),
-                vooCia: lead.vooVolta || '', veiculoSolicitado: lead.veiculo || 'Sedan',
+                vooCia: lead.vooVolta || '', veiculoSolicitado: frotaVoucher,
                 statusSaldoCliente: 'Pago',
                 origem: lead.origemVolta || lead.destinoIda || 'Hotel Gramado/Canela', destino: lead.destinoVolta || 'Aeroporto de Porto Alegre',
                 valorTotal: 0, valorSinal: 0,
@@ -606,13 +661,14 @@
               });
             } else {
               const isOutOnly = lead.tipoServico === 'SO_VOLTA';
+              const isTourOnly = lead.tipoServico === 'TOUR';
               nextReservas.push({
-                id: `res-${Date.now()}-1`, codigoReserva: codeIda, tipoServico: isOutOnly ? 'OUT' : 'IN',
+                id: `res-${Date.now()}-1`, codigoReserva: codeIda, tipoServico: isOutOnly ? 'OUT' : isTourOnly ? 'TOUR' : 'IN',
                 dataServico: (isOutOnly ? lead.dataVolta : lead.dataIda) || getTodayISO(),
                 horaEmbarque: isOutOnly ? horaSaidaHotelVolta : (lead.horaVooIda || '12:00'),
                 nomePassageiro: lead.nomeCliente, telefone: lead.whatsapp || '', cpfCliente: lead.cpf || '',
                 pax: String(lead.pax || 2).padStart(2, '0'), malas: String(lead.pax || 2).padStart(2, '0'),
-                vooCia: (isOutOnly ? lead.vooVolta : lead.vooIda) || '', veiculoSolicitado: lead.veiculo || 'Sedan',
+                vooCia: (isOutOnly ? lead.vooVolta : lead.vooIda) || '', veiculoSolicitado: frotaVoucher,
                 statusSaldoCliente: sinal >= total && total > 0 ? 'Pago' : 'Pendente',
                 origem: (isOutOnly ? lead.origemVolta : lead.origemIda) || 'Aeroporto de Porto Alegre',
                 destino: (isOutOnly ? lead.destinoVolta : lead.destinoIda) || 'Hotel Gramado/Canela',
@@ -695,7 +751,7 @@
       const filteredLeads = leads.filter(l => {
         if (crmStatusFilter!=='Todos' && (l.status||'Aguardando')!==crmStatusFilter) return false;
         if (crmVehicleFilter!=='TODOS' && (l.veiculo||'Sedan')!==crmVehicleFilter) return false;
-        const d = l.dataIda||'';
+        const d = (l.tipoServico==='SO_VOLTA' ? (l.dataVolta||l.dataIda) : (l.dataIda||l.dataVolta)) || '';
         if (crmDateFilter==='PROX7' && (!d||d<todayISO||d>next7ISO)) return false;
         if (crmDateFilter==='MES' && !d.startsWith(todayISO.slice(0,7))) return false;
         if (crmDateFilter==='PROX30' && (!d||d<todayISO||d>next30ISO)) return false;
@@ -704,11 +760,38 @@
           if (crmDateTo && d > crmDateTo) return false;
         }
         const q = crmSearch.trim().toLowerCase();
-        return !q || String(l.nomeCliente||'').toLowerCase().includes(q) || String(l.whatsapp||'').toLowerCase().includes(q) || formatShortDateBR(l.dataIda||l.dataCriacao).toLowerCase().includes(q) || formatDateBR(l.dataIda||l.dataCriacao).toLowerCase().includes(q);
+        return !q || String(l.nomeCliente||'').toLowerCase().includes(q) || String(l.whatsapp||'').toLowerCase().includes(q) || formatShortDateBR(d||l.dataCriacao).toLowerCase().includes(q) || formatDateBR(d||l.dataCriacao).toLowerCase().includes(q);
       });
 
       const sortedReservasDesc = [...reservas].sort((a,b)=>String(b.dataServico||'').localeCompare(String(a.dataServico||'')));
       const activeVoucher = reservas.find(r=>r.id===selectedVoucherId) || sortedReservasDesc[0] || null;
+      const filteredAlocar = sortedReservasDesc.filter(r => {
+        const d = r.dataServico || '';
+        if (alocarFilter === 'HOJE' && d !== todayISO) return false;
+        if (alocarFilter === 'AMANHA' && d !== amanhaISO) return false;
+        if (alocarFilter === 'PROX7' && (!d || d < todayISO || d > next7ISO)) return false;
+        if (alocarFilter === 'DE_ATE') {
+          if (alocarStartDate && d < alocarStartDate) return false;
+          if (alocarEndDate && d > alocarEndDate) return false;
+        }
+        const hasMot = (r.alocacoes || []).length > 0;
+        if (alocarDriverStatus === 'SEM_MOT' && hasMot) return false;
+        if (alocarDriverStatus === 'COM_MOT' && !hasMot) return false;
+        return true;
+      });
+      const activeAlocar = filteredAlocar.find(r => r.id === alocarSelectedReservaId) || sortedReservasDesc.find(r => r.id === alocarSelectedReservaId) || filteredAlocar[0] || null;
+      const driverConflict = (() => {
+        if (!activeAlocar || !alocarForm.motoristaId) return null;
+        const targetMins = timeToMinutes(activeAlocar.horaEmbarque);
+        if (targetMins === null) return null;
+        return reservas.find(r => {
+          if (r.id === activeAlocar.id || r.dataServico !== activeAlocar.dataServico) return false;
+          const hasDrv = (r.alocacoes || []).some(a => a.motoristaId === alocarForm.motoristaId);
+          if (!hasDrv) return false;
+          const m = timeToMinutes(r.horaEmbarque);
+          return m !== null && Math.abs(m - targetMins) <= 120;
+        }) || null;
+      })();
       const filteredBanco = sortedReservasDesc.filter(r => {
         if (bancoStatusFilter==='PENDENTE' && r.statusSaldoCliente==='Pago') return false;
         if (bancoStatusFilter==='QUITADO' && r.statusSaldoCliente!=='Pago') return false;
@@ -833,7 +916,8 @@
                   <button type="button" onClick={()=>{
                     if(!orcForm.nomeCliente.trim()){ showToast('Informe o nome do cliente.','error'); return; }
                     askConfirm({ title:'Enviar Saudação e Salvar', message:`Salvar ${orcForm.nomeCliente} como Aguardando e abrir o WhatsApp?`, confirmLabel:'Sim, enviar', onConfirm:()=>{
-                      const saudacao = `Olá, *${orcForm.nomeCliente}*! 👋 Que alegria ter você com a gente na *TRILHO & CHARME*! 🚂🍷\n\nPara eu preparar seu orçamento personalizado na Serra Gaúcha, me confirma:\n📅 Datas e horários dos voos (ida e volta)\n👥 Quantidade de passageiros e malas\n🏨 Hotel ou endereço de hospedagem`;
+                      const trechoSaudacao = orcForm.tipoServico === 'SO_IDA' ? 'da ida' : orcForm.tipoServico === 'SO_VOLTA' ? 'da volta' : orcForm.tipoServico === 'TOUR' ? 'do passeio' : '(ida e volta)';
+                      const saudacao = `Olá, *${orcForm.nomeCliente}*! 👋 Que alegria ter você com a gente na *TRILHO & CHARME*! 🚂🍷\n\nPara eu preparar seu orçamento personalizado na Serra Gaúcha, me confirma:\n📅 Data(s) e horário(s) ${trechoSaudacao}\n👥 Quantidade de passageiros e malas\n🏨 Hotel ou endereço de hospedagem`;
                       const existingLead = editingLeadId ? leads.find(l=>l.id===editingLeadId) : null;
                       const lead = { ...orcForm, id: editingLeadId||`lead-${Date.now()}`, valorTotal: orcTotals.total, valorSinal: orcTotals.sinal, status: existingLead?.status || 'Aguardando', dataCriacao: existingLead?.dataCriacao || getTodayISO(), minutaTexto: buildOrcamentoText(orcForm) };
                       setLeads(prev => editingLeadId ? prev.map(l=>l.id===editingLeadId?lead:l) : [lead, ...prev]);
@@ -846,21 +930,28 @@
                 {orcStep === 2 && (<>
                   <div className="flex items-center gap-1.5 text-xs font-black text-[#0f5c47]"><Car className="w-4 h-4" /><span>2. Serviço e Rota</span></div>
                   <div className="grid grid-cols-2 gap-2">
-                    <div><label className="block text-[9px] font-black text-slate-400 uppercase mb-1">DATA DA IDA</label><input type="date" value={orcForm.dataIda} onChange={e=>setOrcForm({...orcForm,dataIda:e.target.value})} className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-xs font-bold" /></div>
-                    <div><label className="block text-[9px] font-black text-slate-400 uppercase mb-1">HORÁRIO DA IDA</label><input type="time" value={orcForm.horaVooIda} onChange={e=>setOrcForm({...orcForm,horaVooIda:e.target.value})} className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-xs font-bold" /></div>
-                    <div><label className="block text-[9px] font-black text-slate-400 uppercase mb-1">DATA DA VOLTA</label><input type="date" value={orcForm.dataVolta} onChange={e=>setOrcForm({...orcForm,dataVolta:e.target.value})} className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-xs font-bold" /></div>
-                    <div><label className="block text-[9px] font-black text-slate-400 uppercase mb-1">HORÁRIO DA VOLTA</label><input type="time" value={orcForm.horaVooVolta} onChange={e=>setOrcForm({...orcForm,horaVooVolta:e.target.value})} className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-xs font-bold" /></div>
+                    {orcForm.tipoServico !== 'SO_VOLTA' && (<>
+                      <div><label className="block text-[9px] font-black text-slate-400 uppercase mb-1">DATA DA IDA</label><input type="date" value={orcForm.dataIda} onChange={e=>setOrcForm({...orcForm,dataIda:e.target.value})} className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-xs font-bold" /></div>
+                      <div><label className="block text-[9px] font-black text-slate-400 uppercase mb-1">HORÁRIO DA IDA</label><input type="time" value={orcForm.horaVooIda} onChange={e=>setOrcForm({...orcForm,horaVooIda:e.target.value})} className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-xs font-bold" /></div>
+                    </>)}
+                    {(orcForm.tipoServico === 'IDA_VOLTA' || orcForm.tipoServico === 'SO_VOLTA') && (<>
+                      <div><label className="block text-[9px] font-black text-slate-400 uppercase mb-1">DATA DA VOLTA</label><input type="date" value={orcForm.dataVolta} onChange={e=>setOrcForm({...orcForm,dataVolta:e.target.value})} className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-xs font-bold" /></div>
+                      <div><label className="block text-[9px] font-black text-slate-400 uppercase mb-1">HORÁRIO DA VOLTA</label><input type="time" value={orcForm.horaVooVolta} onChange={e=>setOrcForm({...orcForm,horaVooVolta:e.target.value})} className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-xs font-bold" /></div>
+                    </>)}
                   </div>
-                  <select value={orcForm.tipoServico} onChange={e=>setOrcForm({...orcForm,tipoServico:e.target.value})} className="w-full bg-[#0f172a] text-white rounded-2xl px-4 py-3 text-xs font-black">
+                  <select value={orcForm.tipoServico} onChange={e=>{ const t=e.target.value; setOrcForm({...orcForm, tipoServico:t, dataVolta: (t==='SO_VOLTA' && !orcForm.dataVolta) ? (orcForm.dataIda||getTodayISO()) : orcForm.dataVolta }); }} className="w-full bg-[#0f172a] text-white rounded-2xl px-4 py-3 text-xs font-black">
                     <option value="IDA_VOLTA">TRANSFER IN/OUT (Ida e Volta)</option>
                     <option value="SO_IDA">TRANSFER IN (Só Chegada)</option>
                     <option value="SO_VOLTA">TRANSFER OUT (Só Retorno)</option>
                     <option value="TOUR">CITY TOUR / PASSEIO PRIVATIVO</option>
                   </select>
+                  {orcForm.tipoServico !== 'SO_VOLTA' && (
                   <div className="bg-slate-50/80 rounded-2xl p-3 border border-slate-200 space-y-2">
                     <div className="flex items-center justify-between">
                       <span className="text-[9px] font-black text-[#0f5c47] uppercase">TRAJETO 1 (IDA / ORIGEM)</span>
-                      <button type="button" onClick={()=>{ setOrcForm({...orcForm, origemVolta:orcForm.destinoIda||'Hotel Gramado/Canela', destinoVolta:orcForm.origemIda||'Aeroporto de Porto Alegre'}); showToast('Volta espelhada!'); }} className="px-2.5 py-1 rounded-full bg-[#0f5c47] text-white text-[9px] font-black">Espelhar Volta</button>
+                      {orcForm.tipoServico === 'IDA_VOLTA' && (
+                        <button type="button" onClick={()=>{ setOrcForm({...orcForm, origemVolta:orcForm.destinoIda||'Hotel Gramado/Canela', destinoVolta:orcForm.origemIda||'Aeroporto de Porto Alegre'}); showToast('Volta espelhada!'); }} className="px-2.5 py-1 rounded-full bg-[#0f5c47] text-white text-[9px] font-black">Espelhar Volta</button>
+                      )}
                     </div>
                     <input type="text" value={orcForm.origemIda} onChange={e=>setOrcForm({...orcForm,origemIda:e.target.value})} className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold" />
                     <div className="flex flex-wrap gap-1">{['Aeroporto de Porto Alegre','Hotel Gramado','Hotel Canela'].map(ch=><button key={ch} type="button" onClick={()=>setOrcForm({...orcForm,origemIda:ch})} className="px-2.5 py-1 rounded-full bg-white border text-[9px] font-bold text-slate-600">{ch}</button>)}</div>
@@ -868,13 +959,18 @@
                     <div className="flex flex-wrap gap-1">{['Hotel Gramado','Hotel Canela','Aeroporto de Porto Alegre','Bento Gonçalves'].map(ch=><button key={ch} type="button" onClick={()=>setOrcForm({...orcForm,destinoIda:ch})} className="px-2.5 py-1 rounded-full bg-white border text-[9px] font-bold text-slate-600">{ch}</button>)}</div>
                     <input type="text" placeholder="✈️ Voo Ida: Ex: LATAM LA3420 / GOL G31234" value={orcForm.vooIda} onChange={e=>setOrcForm({...orcForm,vooIda:e.target.value})} className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold" />
                   </div>
-                  {(orcForm.tipoServico==='IDA_VOLTA'||orcForm.tipoServico==='SO_VOLTA') && (
-                    <div className="bg-slate-50/80 rounded-2xl p-3 border border-slate-200 space-y-2">
-                      <span className="text-[9px] font-black text-slate-500 uppercase">TRAJETO 2 (VOLTA / RETORNO)</span>
-                      <input type="text" value={orcForm.origemVolta} onChange={e=>setOrcForm({...orcForm,origemVolta:e.target.value})} className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold" />
-                      <input type="text" value={orcForm.destinoVolta} onChange={e=>setOrcForm({...orcForm,destinoVolta:e.target.value})} className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold" />
-                      <input type="text" placeholder="✈️ Voo Volta: Ex: LATAM LA3421 / GOL G31235" value={orcForm.vooVolta} onChange={e=>setOrcForm({...orcForm,vooVolta:e.target.value})} className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold" />
+                  )}
+                  {(orcForm.tipoServico === 'IDA_VOLTA' || orcForm.tipoServico === 'SO_VOLTA') && (
+                  <div className="bg-slate-50/80 rounded-2xl p-3 border border-slate-200 space-y-2">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[9px] font-black text-rose-600 uppercase">TRAJETO 2 (VOLTA / RETORNO)</span>
                     </div>
+                    <input type="text" placeholder="Origem da volta (Ex: Hotel Gramado/Canela)" value={orcForm.origemVolta} onChange={e=>setOrcForm({...orcForm,origemVolta:e.target.value})} className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold" />
+                    <div className="flex flex-wrap gap-1">{['Hotel Gramado','Hotel Canela','Bento Gonçalves'].map(ch=><button key={ch} type="button" onClick={()=>setOrcForm({...orcForm,origemVolta:ch})} className="px-2.5 py-1 rounded-full bg-white border text-[9px] font-bold text-slate-600">{ch}</button>)}</div>
+                    <input type="text" placeholder="Destino da volta (Ex: Aeroporto de Porto Alegre)" value={orcForm.destinoVolta} onChange={e=>setOrcForm({...orcForm,destinoVolta:e.target.value})} className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold" />
+                    <div className="flex flex-wrap gap-1">{['Aeroporto de Porto Alegre','Hotel Gramado','Hotel Canela'].map(ch=><button key={ch} type="button" onClick={()=>setOrcForm({...orcForm,destinoVolta:ch})} className="px-2.5 py-1 rounded-full bg-white border text-[9px] font-bold text-slate-600">{ch}</button>)}</div>
+                    <input type="text" placeholder="✈️ Voo Volta: Ex: LATAM LA3421 / GOL G31235" value={orcForm.vooVolta} onChange={e=>setOrcForm({...orcForm,vooVolta:e.target.value})} className="w-full bg-white border border-slate-200 rounded-xl px-3 py-2 text-xs font-bold" />
+                  </div>
                   )}
                   <div className="bg-amber-50/70 border border-amber-200 rounded-2xl p-3 space-y-2">
                     <label className="flex items-center gap-2 text-xs font-black text-amber-950"><input type="checkbox" checked={orcForm.temPet} onChange={e=>setOrcForm({...orcForm,temPet:e.target.checked})} className="w-4 h-4 rounded" /><span>Cliente viaja com PET?</span></label>
@@ -907,11 +1003,40 @@
                   <div className="grid grid-cols-4 gap-1.5">
                     {['Sedan','Spin','Van','Ônibus'].map(v=><button key={v} type="button" onClick={()=>setOrcForm({...orcForm,veiculo:v})} className={`py-2 rounded-full text-[10px] font-black ${orcForm.veiculo===v?'bg-[#0f5c47] text-white':'bg-slate-100 text-slate-600'}`}>{v}</button>)}
                   </div>
-                  <div><label className="block text-[9px] font-black text-slate-400 uppercase mb-1">VALOR DA IDA (R$)</label><input type="text" inputMode="decimal" value={orcForm.valorIda} onChange={e=>setOrcForm({...orcForm,valorIda:e.target.value})} className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-sm font-black" /></div>
-                  <div><label className="block text-[9px] font-black text-slate-400 uppercase mb-1">VALOR DA VOLTA (R$)</label><input type="text" inputMode="decimal" value={orcForm.valorVolta} onChange={e=>setOrcForm({...orcForm,valorVolta:e.target.value})} className="w-full bg-white border-2 border-slate-900 rounded-2xl px-3.5 py-2.5 text-sm font-black" /></div>
+                  <div className="space-y-1.5">
+                    {(orcForm.veiculosExtras || []).map((vx, idx) => (
+                      <div key={idx} className="flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-2xl p-2">
+                        <input type="number" min="1" value={vx.qtd || 1} onChange={e=>{ const next=[...(orcForm.veiculosExtras||[])]; next[idx]={...next[idx],qtd:Number(e.target.value)}; setOrcForm({...orcForm,veiculosExtras:next}); }} className="w-12 bg-white border rounded-xl px-2 py-1.5 text-xs font-black text-center" />
+                        <select value={vx.tipo || 'Sedan'} onChange={e=>{ const next=[...(orcForm.veiculosExtras||[])]; next[idx]={...next[idx],tipo:e.target.value}; setOrcForm({...orcForm,veiculosExtras:next}); }} className="flex-1 bg-white border rounded-xl px-2.5 py-1.5 text-xs font-bold"><option>Sedan</option><option>Spin</option><option>Van</option><option>Ônibus</option></select>
+                        <button type="button" onClick={()=>setOrcForm({...orcForm,veiculosExtras:(orcForm.veiculosExtras||[]).filter((_,i)=>i!==idx)})} className="w-8 h-8 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center"><Trash2 className="w-3.5 h-3.5" /></button>
+                      </div>
+                    ))}
+                    <button type="button" onClick={()=>setOrcForm({...orcForm,veiculosExtras:[...(orcForm.veiculosExtras||[]), {tipo:'Sedan', qtd:1}]})} className="w-full py-2 rounded-full border border-dashed border-emerald-400 bg-emerald-50/50 text-[#0f5c47] text-[10px] font-black">+ Adicionar outro veículo (Frota Mista)</button>
+                  </div>
+                  <div className="bg-amber-50/60 border border-amber-200 rounded-2xl p-3 space-y-2">
+                    <div className="text-[9px] font-black text-amber-900 uppercase">OPCIONAIS DE BAGAGEM &amp; VIP</div>
+                    <label className="flex items-center justify-between gap-2 text-xs font-bold text-slate-800">
+                      <span className="flex items-center gap-2"><input type="checkbox" checked={Boolean(orcForm.temMaleiro)} onChange={e=>setOrcForm({...orcForm,temMaleiro:e.target.checked})} className="w-4 h-4 rounded" />Maleiro de Teto</span>
+                      {orcForm.temMaleiro && <input type="text" inputMode="decimal" placeholder="R$ 0" value={orcForm.valorMaleiro} onChange={e=>setOrcForm({...orcForm,valorMaleiro:e.target.value})} className="w-20 bg-white border rounded-xl px-2 py-1 text-xs font-black text-right" />}
+                    </label>
+                    <label className="flex items-center justify-between gap-2 text-xs font-bold text-slate-800">
+                      <span className="flex items-center gap-2"><input type="checkbox" checked={Boolean(orcForm.temReboque)} onChange={e=>setOrcForm({...orcForm,temReboque:e.target.checked})} className="w-4 h-4 rounded" />Reboque de Bagagem</span>
+                      {orcForm.temReboque && <input type="text" inputMode="decimal" placeholder="+ R$" value={orcForm.valorReboque} onChange={e=>setOrcForm({...orcForm,valorReboque:e.target.value})} className="w-20 bg-white border rounded-xl px-2 py-1 text-xs font-black text-right" />}
+                    </label>
+                    <label className="flex items-center justify-between gap-2 text-xs font-bold text-slate-800">
+                      <span className="flex items-center gap-2"><input type="checkbox" checked={Boolean(orcForm.temRecepcaoVip)} onChange={e=>setOrcForm({...orcForm,temRecepcaoVip:e.target.checked})} className="w-4 h-4 rounded" />🪧 Recepção VIP (Saguão c/ Plaquinha)</span>
+                      {orcForm.temRecepcaoVip && <input type="text" inputMode="decimal" placeholder="+ R$" value={orcForm.valorRecepcaoVip} onChange={e=>setOrcForm({...orcForm,valorRecepcaoVip:e.target.value})} className="w-20 bg-white border rounded-xl px-2 py-1 text-xs font-black text-right" />}
+                    </label>
+                  </div>
+                  {orcForm.tipoServico !== 'SO_VOLTA' && (
+                    <div><label className="block text-[9px] font-black text-slate-400 uppercase mb-1">VALOR DA IDA (R$)</label><input type="text" inputMode="decimal" value={orcForm.valorIda} onChange={e=>setOrcForm({...orcForm,valorIda:e.target.value})} className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-sm font-black" /></div>
+                  )}
+                  {(orcForm.tipoServico === 'IDA_VOLTA' || orcForm.tipoServico === 'SO_VOLTA') && (
+                    <div><label className="block text-[9px] font-black text-slate-400 uppercase mb-1">VALOR DA VOLTA (R$)</label><input type="text" inputMode="decimal" value={orcForm.valorVolta} onChange={e=>setOrcForm({...orcForm,valorVolta:e.target.value})} className="w-full bg-white border-2 border-slate-900 rounded-2xl px-3.5 py-2.5 text-sm font-black" /></div>
+                  )}
                   <div><label className="block text-[9px] font-black text-slate-400 uppercase mb-1">SINAL PIX (%)</label><input type="number" min="0" max="100" value={orcForm.sinalPct} onChange={e=>setOrcForm({...orcForm,sinalPct:Number(e.target.value)})} className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-xs font-black" /></div>
                   <div className="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 flex items-center justify-between">
-                    <div><div className="text-[9px] font-black text-[#0f5c47] uppercase">TOTAL CALCULADO</div><div className="text-base font-black text-slate-900">{formatBRL(orcTotals.total)}</div></div>
+                    <div><div className="text-[9px] font-black text-[#0f5c47] uppercase">TOTAL CALCULADO</div><div className="text-base font-black text-slate-900">{formatBRL(orcTotals.total)}</div>{orcForm.temRecepcaoVip && orcTotals.vip > 0 && <div className="text-[9px] font-bold text-amber-800">c/ VIP: {formatBRL(orcTotals.totalComVip)}</div>}</div>
                     <div className="text-right"><div className="text-[9px] font-black text-[#0f5c47] uppercase">SINAL ({orcTotals.pct}%)</div><div className="text-sm font-black text-[#0f5c47]">{formatBRL(orcTotals.sinal)}</div></div>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
@@ -923,14 +1048,18 @@
                   <button type="button" onClick={()=>{
                     const finalTxt = orcCustomText !== null ? orcCustomText : buildOrcamentoText(orcForm);
                     if(!orcForm.nomeCliente.trim()){ showToast('Informe o nome.','error'); return; }
-                    askConfirm({ title:'Enviar WhatsApp e Salvar', message:`Salvar orçamento de ${orcForm.nomeCliente} (${formatBRL(orcTotals.total)}) e abrir o WhatsApp?`, confirmLabel:'Sim, enviar', onConfirm:()=>{
+                    askConfirm({ title:'Enviar Proposta e Salvar', message:`Salvar orçamento de ${orcForm.nomeCliente} (${formatBRL(orcTotals.total)}) e abrir o WhatsApp?`, confirmLabel:'Sim, enviar', onConfirm:()=>{
                       const existingLead = editingLeadId ? leads.find(l=>l.id===editingLeadId) : null;
                       const lead = { ...orcForm, id: editingLeadId||`lead-${Date.now()}`, valorTotal: orcTotals.total, valorSinal: orcTotals.sinal, status: existingLead?.status || 'Aguardando', dataCriacao: existingLead?.dataCriacao || getTodayISO(), minutaTexto: finalTxt };
                       setLeads(prev => editingLeadId ? prev.map(l=>l.id===editingLeadId?lead:l) : [lead, ...prev]);
                       setEditingLeadId(null); setOrcCustomText(null); setOrcForm({...INITIAL_ORC_FORM, dataIda: getTodayISO()}); setOrcStep(1);
                       openWhatsApp(lead.whatsapp, finalTxt); showToast('Orçamento salvo!');
                     }});
-                  }} className="w-full py-3.5 rounded-full bg-[#1db954] text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-sm"><MessageSquare className="w-4 h-4" /> 1. ENVIAR WHATSAPP</button>
+                  }} className="w-full py-3.5 rounded-full bg-[#1db954] text-white font-black text-xs flex items-center justify-center gap-1.5 shadow-sm"><MessageSquare className="w-4 h-4" /> 1. ENVIAR PROPOSTA (CURTA)</button>
+                  <div className="grid grid-cols-2 gap-1.5">
+                    <button type="button" onClick={()=>openWhatsApp(orcForm.whatsapp, buildPixSinalText(orcForm))} className="py-2.5 rounded-full bg-[#0f5c47] text-white font-black text-[10px]">2. ENVIAR PIX &amp; SINAL</button>
+                    <button type="button" onClick={()=>openWhatsApp(orcForm.whatsapp, buildFichaCadastroText(orcForm))} className="py-2.5 rounded-full bg-[#5c3621] text-white font-black text-[10px]">3. FICHA DE CADASTRO</button>
+                  </div>
                   <button type="button" onClick={()=>{
                     const finalTxt = orcCustomText !== null ? orcCustomText : buildOrcamentoText(orcForm);
                     if(!orcForm.nomeCliente.trim()){ showToast('Informe o nome.','error'); return; }
@@ -941,13 +1070,13 @@
                       setEditingLeadId(null); setOrcCustomText(null); setOrcForm({...INITIAL_ORC_FORM, dataIda: getTodayISO()}); setOrcStep(1);
                       showToast('Orçamento salvo no CRM!');
                     }});
-                  }} className="w-full py-3.5 rounded-full bg-[#0f172a] text-white font-black text-xs">💾 2. SALVAR NO SISTEMA</button>
+                  }} className="w-full py-3 rounded-full bg-[#0f172a] text-white font-black text-xs">💾 SALVAR NO SISTEMA</button>
                   <div className="space-y-1">
                     <div className="flex items-center justify-between text-[9px] font-black text-slate-400 uppercase px-1">
                       <span>Texto da Proposta (Editável)</span>
                       {orcCustomText !== null && <button type="button" onClick={()=>setOrcCustomText(null)} className="text-[#0f5c47] underline">Restaurar padrão</button>}
                     </div>
-                    <textarea rows={10} value={orcCustomText !== null ? orcCustomText : buildOrcamentoText(orcForm)} onChange={e=>setOrcCustomText(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 text-[11px] font-mono" />
+                    <textarea rows={9} value={orcCustomText !== null ? orcCustomText : buildOrcamentoText(orcForm)} onChange={e=>setOrcCustomText(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 text-[11px] font-mono" />
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <button type="button" onClick={()=>setOrcStep(3)} className="py-3 rounded-full bg-slate-100 font-black text-xs">Voltar</button>
@@ -1031,7 +1160,7 @@
                   <button type="button" onClick={()=>setSelectedLeadMinuta(l)} className="flex items-center gap-2 min-w-0 flex-1 text-left">
                     <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${l.status==='Vendidos'?'bg-emerald-500':l.status==='Não Fechados'?'bg-rose-500':l.status==='Follow-up'?'bg-sky-500':'bg-amber-400'}`} />
                     <span className="font-black text-xs truncate">{l.nomeCliente}</span>
-                    <span className="text-[10px] text-slate-400 shrink-0">{formatShortDateBR(l.dataIda||l.dataCriacao)}</span>
+                    <span className="text-[10px] text-slate-400 shrink-0">{formatShortDateBR(l.dataIda||l.dataVolta||l.dataCriacao)}</span>
                   </button>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <span className="font-black text-xs">{formatBRL(l.valorTotal)}</span>
@@ -1119,8 +1248,29 @@
             <div className="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-3">
               <div className="flex items-center justify-between">
                 <span className="text-xs font-black text-[#5c3621] uppercase">DADOS DO VOUCHER</span>
-                <button type="button" onClick={()=>{ setEditingReservaId(null); setReservaForm({ codigoReserva: generateReservaCode(reservas), tipoServico:'IN', dataServico:getTodayISO(), horaEmbarque:'12:00', nomePassageiro:'', telefone:'', cpfCliente:'', pax:'02', malas:'02', vooCia:'', veiculoSolicitado:'Sedan', statusSaldoCliente:'Pendente', origem:'', destino:'', valorTotal:'', valorSinal:'', bebeConforto:false, cadeirinha:false, assentoElevacao:false, temPet:false, observacoes:'' }); }} className="px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-[#5c3621] text-[10px] font-black">+ Novo Voucher</button>
+                <button type="button" onClick={()=>{ setEditingReservaId(null); setReservaClienteSelecionadoId(''); setReservaForm({ codigoReserva: generateReservaCode(reservas), tipoServico:'IN', dataServico:getTodayISO(), horaEmbarque:'12:00', nomePassageiro:'', telefone:'', cpfCliente:'', pax:'02', malas:'02', vooCia:'', veiculoSolicitado:'Sedan', statusSaldoCliente:'Pendente', origem:'', destino:'', valorTotal:'', valorSinal:'', bebeConforto:false, cadeirinha:false, assentoElevacao:false, temPet:false, temRecepcaoVip:false, temReboque:false, temMaleiro:false, observacoes:'' }); }} className="px-3 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-[#5c3621] text-[10px] font-black">+ Novo Voucher</button>
               </div>
+              {clients.length > 0 && (() => {
+                const cliSel = clients.find(c => c.id === reservaClienteSelecionadoId);
+                const temCred = cliSel && cliSel.temCredito && (cliSel.creditoStatus || 'DISPONIVEL') === 'DISPONIVEL' && parseMoney(cliSel.creditoValor) > 0;
+                return (
+                  <div className="space-y-1.5">
+                    <label className="block text-[9px] font-black text-[#0f5c47] uppercase">👤 PUXAR CLIENTE CADASTRADO (OPCIONAL)</label>
+                    <select value={reservaClienteSelecionadoId} onChange={e=>{
+                      const id = e.target.value; setReservaClienteSelecionadoId(id);
+                      const c = clients.find(x => x.id === id);
+                      if (c) {
+                        setReservaForm(prev => ({ ...prev, nomePassageiro: c.nome || prev.nomePassageiro, telefone: c.telefone || prev.telefone, cpfCliente: c.cpf || prev.cpfCliente }));
+                        showToast(`Dados de ${c.nome} preenchidos!`);
+                      }
+                    }} className="w-full bg-emerald-50/60 border border-emerald-200 rounded-2xl px-3 py-2.5 text-xs font-bold text-[#0f5c47]">
+                      <option value="">-- Selecionar cliente para preencher --</option>
+                      {clients.map(c => <option key={c.id} value={c.id}>{c.nome}{c.telefone ? ` • ${c.telefone}` : ''}{c.temCredito && parseMoney(c.creditoValor)>0 ? ` [🎟️ ${formatBRL(c.creditoValor)}]` : ''}</option>)}
+                    </select>
+                    {temCred && <div className="bg-amber-50 border border-amber-300 rounded-2xl px-3 py-1.5 text-[10px] font-black text-amber-900">🎟️ Este cliente tem {formatBRL(cliSel.creditoValor)} de crédito em aberto!</div>}
+                  </div>
+                );
+              })()}
               <div className="grid grid-cols-2 gap-2">
                 <div><label className="block text-[9px] font-black text-slate-400 uppercase mb-1">CÓDIGO</label><input type="text" value={reservaForm.codigoReserva} onChange={e=>setReservaForm({...reservaForm,codigoReserva:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3 py-2.5 text-xs font-black" /></div>
                 <div><label className="block text-[9px] font-black text-slate-400 uppercase mb-1">TIPO DE SERVIÇO</label><select value={reservaForm.tipoServico} onChange={e=>setReservaForm({...reservaForm,tipoServico:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3 py-2.5 text-xs font-black"><option value="IN">🔵 TRANSFER IN (Chegada)</option><option value="OUT">🔴 TRANSFER OUT (Saída)</option><option value="TOUR">🟡 CITY TOUR / PASSEIO</option><option value="CIDADE">🟢 TRANSFER INTERNO</option></select></div>
@@ -1143,14 +1293,20 @@
                 <div><label className="block text-[9px] font-black text-slate-400 uppercase mb-1">VEÍCULO</label><select value={reservaForm.veiculoSolicitado} onChange={e=>setReservaForm({...reservaForm,veiculoSolicitado:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3 py-2.5 text-xs font-bold"><option>Sedan</option><option>Spin</option><option>Van</option><option>Ônibus</option></select></div>
                 <div><label className="block text-[9px] font-black text-slate-400 uppercase mb-1">SALDO</label><select value={reservaForm.statusSaldoCliente} onChange={e=>setReservaForm({...reservaForm,statusSaldoCliente:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3 py-2.5 text-xs font-bold"><option>Pendente</option><option>Pago</option></select></div>
               </div>
-              <input type="text" placeholder="Origem / Embarque" value={reservaForm.origem} onChange={e=>setReservaForm({...reservaForm,origem:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3.5 py-2.5 text-xs font-bold" />
-              <input type="text" placeholder="Destino / Desembarque" value={reservaForm.destino} onChange={e=>setReservaForm({...reservaForm,destino:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3.5 py-2.5 text-xs font-bold" />
+              <div className="space-y-1">
+                <input type="text" placeholder="Origem / Embarque" value={reservaForm.origem} onChange={e=>setReservaForm({...reservaForm,origem:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3.5 py-2.5 text-xs font-bold" />
+                <div className="flex flex-wrap gap-1">{['Aeroporto de Porto Alegre','Hotel Gramado','Hotel Canela','Bento Gonçalves'].map(ch=><button key={ch} type="button" onClick={()=>setReservaForm({...reservaForm,origem:ch})} className="px-2.5 py-1 rounded-full bg-slate-100 text-[9px] font-bold text-slate-600">{ch}</button>)}</div>
+              </div>
+              <div className="space-y-1">
+                <input type="text" placeholder="Destino / Desembarque" value={reservaForm.destino} onChange={e=>setReservaForm({...reservaForm,destino:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3.5 py-2.5 text-xs font-bold" />
+                <div className="flex flex-wrap gap-1">{['Hotel Gramado','Hotel Canela','Aeroporto de Porto Alegre','Bento Gonçalves'].map(ch=><button key={ch} type="button" onClick={()=>setReservaForm({...reservaForm,destino:ch})} className="px-2.5 py-1 rounded-full bg-slate-100 text-[9px] font-bold text-slate-600">{ch}</button>)}</div>
+              </div>
               <div className="grid grid-cols-2 gap-2">
                 <div><label className="block text-[9px] font-black text-slate-400 uppercase mb-1">VALOR TOTAL (R$)</label><input type="text" inputMode="decimal" value={reservaForm.valorTotal} onChange={e=>setReservaForm({...reservaForm,valorTotal:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3 py-2.5 text-xs font-bold" /></div>
                 <div><label className="block text-[9px] font-black text-slate-400 uppercase mb-1">SINAL PAGO (R$)</label><input type="text" inputMode="decimal" value={reservaForm.valorSinal} onChange={e=>setReservaForm({...reservaForm,valorSinal:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3 py-2.5 text-xs font-bold" /></div>
               </div>
               <div className="flex flex-wrap gap-1.5">
-                {[{k:'bebeConforto',l:'👶 Bebê Conforto'},{k:'cadeirinha',l:'💺 Cadeirinha'},{k:'assentoElevacao',l:'🪑 Assento Elevado'},{k:'temPet',l:'🐾 Pet'}].map(ch=>(
+                {[{k:'bebeConforto',l:'👶 Bebê Conforto'},{k:'cadeirinha',l:'💺 Cadeirinha'},{k:'assentoElevacao',l:'🪑 Assento Elevado'},{k:'temPet',l:'🐾 Pet'},{k:'temRecepcaoVip',l:'🪧 Recepção VIP'},{k:'temReboque',l:'🧳 Reboque'},{k:'temMaleiro',l:'🧳 Maleiro'}].map(ch=>(
                   <button key={ch.k} type="button" onClick={()=>setReservaForm({...reservaForm,[ch.k]:!reservaForm[ch.k]})} className={`px-3 py-1.5 rounded-full text-[10px] font-black border ${reservaForm[ch.k]?'bg-[#5c3621] text-white border-[#5c3621]':'bg-slate-50 text-slate-700 border-slate-200'}`}>{ch.l}</button>
                 ))}
               </div>
@@ -1161,7 +1317,12 @@
                 const total = parseMoney(reservaForm.valorTotal), sinal = parseMoney(reservaForm.valorSinal);
                 const isPaid = reservaForm.statusSaldoCliente === 'Pago' || (total > 0 && sinal >= total);
                 askConfirm({ title: editingReservaId?'Alterar Voucher':'Salvar Novo Voucher', message:`Deseja salvar o voucher #${code} de ${reservaForm.nomePassageiro.trim()} e sincronizar automaticamente com o Financeiro (CFO)?`, confirmLabel:'Sim, salvar', onConfirm:()=>{
-                  const obj = { ...reservaForm, id: editingReservaId||`res-${Date.now()}`, codigoReserva: code, nomePassageiro: reservaForm.nomePassageiro.trim(), telefone: sanitizePhone(reservaForm.telefone), valorTotal: total, valorSinal: sinal, statusSaldoCliente: isPaid ? 'Pago' : 'Pendente', alocacoes: editingReservaId ? (reservas.find(r=>r.id===editingReservaId)?.alocacoes||[]) : [] };
+                  const obsExtras = [];
+                  if (reservaForm.temRecepcaoVip && !String(reservaForm.observacoes||'').includes('RECEPÇÃO VIP')) obsExtras.push('🪧 RECEPÇÃO VIP (Saguão c/ Plaquinha)');
+                  if (reservaForm.temReboque && !String(reservaForm.observacoes||'').includes('Reboque')) obsExtras.push('🧳 Reboque de Bagagem');
+                  if (reservaForm.temMaleiro && !String(reservaForm.observacoes||'').includes('Maleiro')) obsExtras.push('🧳 Maleiro de Teto');
+                  const obsFinal = [obsExtras.join(' • '), String(reservaForm.observacoes||'').trim()].filter(Boolean).join(' • ');
+                  const obj = { ...reservaForm, observacoes: obsFinal, id: editingReservaId||`res-${Date.now()}`, codigoReserva: code, nomePassageiro: reservaForm.nomePassageiro.trim(), telefone: sanitizePhone(reservaForm.telefone), valorTotal: total, valorSinal: sinal, statusSaldoCliente: isPaid ? 'Pago' : 'Pendente', alocacoes: editingReservaId ? (reservas.find(r=>r.id===editingReservaId)?.alocacoes||[]) : [] };
                   setReservas(prev => editingReservaId ? prev.map(r=>r.id===editingReservaId?obj:r) : [obj, ...prev]);
                   setTransactions(prev => {
                     let next = [...prev];
@@ -1180,7 +1341,7 @@
                   });
                   const existsCli = clients.some(c => String(c.nome||'').trim().toLowerCase() === obj.nomePassageiro.toLowerCase());
                   if (!existsCli) setClients(prev => [{ id:`cli-${Date.now()}`, nome: obj.nomePassageiro, telefone: obj.telefone, cpf: obj.cpfCliente||'', temCredito: false }, ...prev]);
-                  setEditingReservaId(null); setSelectedVoucherId(obj.id); setVouchersTab('VOUCHER'); showToast(`Voucher #${code} salvo e integrado ao CFO!`);
+                  setEditingReservaId(null); setReservaClienteSelecionadoId(''); setSelectedVoucherId(obj.id); setVouchersTab('VOUCHER'); showToast(`Voucher #${code} salvo e integrado ao CFO!`);
                 }});
               }} className="w-full py-3.5 rounded-full bg-[#5c3621] text-white font-black text-xs shadow-sm">💾 Salvar Voucher</button>
             </div>
@@ -1262,6 +1423,30 @@
                         <a href={buildGoogleCalendarUrl(activeVoucher)} target="_blank" rel="noopener noreferrer" className="w-full py-3 rounded-full bg-[#1a73e8] text-white font-black text-xs flex items-center justify-center">
                           📅 Lançar na Google Agenda
                         </a>
+                        {activeVoucher.tipoServico === 'IN' && (
+                          <button type="button" onClick={()=>{
+                            const codeVolta = generateReservaCode(reservas);
+                            setEditingReservaId(null);
+                            setReservaClienteSelecionadoId('');
+                            setReservaForm({
+                              ...activeVoucher,
+                              codigoReserva: codeVolta,
+                              tipoServico: 'OUT',
+                              origem: activeVoucher.destino || 'Hotel Gramado/Canela',
+                              destino: activeVoucher.origem || 'Aeroporto de Porto Alegre',
+                              horaEmbarque: subtractFourHoursFromTime(activeVoucher.horaEmbarque || '16:00'),
+                              vooCia: '',
+                              valorTotal: '0',
+                              valorSinal: '0',
+                              statusSaldoCliente: 'Pago',
+                              observacoes: `Retorno vinculado ao voucher #${activeVoucher.codigoReserva}`
+                            });
+                            setVouchersTab('DADOS');
+                            showToast(`Volta #${codeVolta} espelhada! Ajuste a data e salve.`);
+                          }} className="w-full py-2.5 rounded-full bg-amber-50 border border-amber-300 text-[#5c3621] font-black text-xs">
+                            🔄 Duplicar como Volta (OUT)
+                          </button>
+                        )}
                       </div>
                     </div>
                   );
@@ -1393,7 +1578,7 @@
                       ))}
                       {totalCorrida > 0 && (
                         <div className="pt-1.5 mt-1 border-t border-emerald-200 flex items-center justify-between text-[10px] font-black">
-                          <span className="text-slate-600">Margem: {formatBRL(totalCorrida)} − {formatBRL(totalRepasses)}</span>
+                          <span className="text-slate-600">Margem (só p/ você): {formatBRL(totalCorrida)} − {formatBRL(totalRepasses)}</span>
                           <span className={margemVal >= 0 ? 'text-[#0f5c47]' : 'text-rose-600'}>{formatBRL(margemVal)} ({margemPct}%)</span>
                         </div>
                       )}
@@ -1531,7 +1716,7 @@
                   <div key={d.id} className="bg-white rounded-3xl px-4 py-3 shadow-sm flex justify-between items-center gap-2 text-xs">
                     <button onClick={()=>setSelectedDriverProfile(d)} className="text-left min-w-0 flex-1">
                       <div className="font-black underline truncate">{d.nome}</div>
-                      <div className="text-[10px] text-slate-400">{d.veiculo} • {d.placa} • {d.telefone} • Toque p/ Ficha 360º</div>
+                      <div className="text-[10px] text-slate-400">{d.veiculo} • {d.placa} • Toque p/ Ficha 360º</div>
                     </button>
                     <div className="flex gap-1.5 shrink-0">
                       <button onClick={()=>setDriverForm({...d})} className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center"><Edit3 className="w-3.5 h-3.5" /></button>
@@ -1546,15 +1731,13 @@
                     <input type="tel" placeholder="WhatsApp" value={clientForm.telefone} onChange={e=>setClientForm({...clientForm,telefone:e.target.value})} className="bg-slate-50 border rounded-2xl px-3.5 py-2.5 text-xs font-bold" />
                     <input type="text" placeholder="CPF" value={clientForm.cpf} onChange={e=>setClientForm({...clientForm,cpf:e.target.value})} className="bg-slate-50 border rounded-2xl px-3.5 py-2.5 text-xs font-bold" />
                   </div>
-                  <div className="bg-amber-50/70 border border-amber-200 rounded-2xl p-3 space-y-2">
-                    <label className="flex items-center gap-2 text-xs font-black text-amber-950"><input type="checkbox" checked={Boolean(clientForm.temCredito)} onChange={e=>setClientForm({...clientForm,temCredito:e.target.checked})} className="w-4 h-4 rounded" /><span>🎟️ Cliente possui Crédito / Carta a Haver em aberto</span></label>
-                    {clientForm.temCredito && (
-                      <div className="space-y-2">
-                        <input type="text" placeholder="Descrição (Ex: 01 Transfer Ida e Volta)" value={clientForm.creditoDescricao||''} onChange={e=>setClientForm({...clientForm,creditoDescricao:e.target.value})} className="w-full bg-white border rounded-xl px-3 py-2 text-xs font-bold" />
-                        <input type="text" inputMode="decimal" placeholder="Valor R$" value={clientForm.creditoValor||''} onChange={e=>setClientForm({...clientForm,creditoValor:e.target.value})} className="w-full bg-white border rounded-xl px-3 py-2 text-xs font-bold" />
-                      </div>
-                    )}
-                  </div>
+                  <label className="flex items-center gap-2 text-xs font-bold text-slate-700"><input type="checkbox" checked={Boolean(clientForm.temCredito)} onChange={e=>setClientForm({...clientForm,temCredito:e.target.checked})} className="w-4 h-4 rounded" /><span>Cliente tem crédito a haver?</span></label>
+                  {clientForm.temCredito && (
+                    <div className="grid grid-cols-2 gap-2">
+                      <input type="text" inputMode="decimal" placeholder="Valor Crédito R$" value={clientForm.creditoValor} onChange={e=>setClientForm({...clientForm,creditoValor:e.target.value})} className="bg-slate-50 border rounded-2xl px-3 py-2 text-xs font-bold" />
+                      <input type="text" placeholder="Motivo / Desc." value={clientForm.creditoDescricao} onChange={e=>setClientForm({...clientForm,creditoDescricao:e.target.value})} className="bg-slate-50 border rounded-2xl px-3 py-2 text-xs font-bold" />
+                    </div>
+                  )}
                   <button type="button" onClick={()=>{
                     if(!clientForm.nome.trim()){ showToast('Informe o nome.','error'); return; }
                     askConfirm({ title:'Salvar Cliente', message:`Deseja salvar ${clientForm.nome.trim()}?`, confirmLabel:'Sim, salvar', onConfirm:()=>{
@@ -1562,13 +1745,14 @@
                       setClients(prev=>clientForm.id?prev.map(c=>c.id===clientForm.id?obj:c):[obj,...prev]);
                       setClientForm({id:null,nome:'',telefone:'',cpf:'',temCredito:false,creditoValor:'',creditoDescricao:'',creditoMotivo:'',creditoStatus:'DISPONIVEL'}); showToast('Cliente salvo!');
                     }});
-                  }} className="w-full py-3 rounded-full bg-[#5c3621] text-white font-black text-xs">{clientForm.id?'Salvar Alterações':'+ Cadastrar Cliente'}</button>
+                  }} className="w-full py-3 rounded-full bg-[#0f5c47] text-white font-black text-xs">{clientForm.id?'Salvar Alterações':'+ Cadastrar Cliente'}</button>
                 </div>
-                {clients.filter(c => !clientesOnlyCredit || (c.temCredito && (c.creditoStatus||'DISPONIVEL')==='DISPONIVEL')).map(c => (
+                <label className="flex items-center gap-2 px-2 text-[11px] font-bold text-slate-600"><input type="checkbox" checked={clientesOnlyCredit} onChange={e=>setClientesOnlyCredit(e.target.checked)} className="w-4 h-4 rounded" /><span>Mostrar apenas clientes com crédito</span></label>
+                {(clientesOnlyCredit ? clientsWithAvailableCredit : clients).map(c => (
                   <div key={c.id} className="bg-white rounded-3xl px-4 py-3 shadow-sm flex justify-between items-center gap-2 text-xs">
                     <button onClick={()=>setSelectedClientProfile(c)} className="text-left min-w-0 flex-1">
-                      <div className="font-black underline truncate">{c.nome} {c.temCredito && <span className="ml-1 px-2 py-0.5 rounded-full bg-amber-300 text-[8px]">A HAVER</span>}</div>
-                      <div className="text-[10px] text-slate-400">{c.telefone} {c.cpf} • Toque p/ Ficha 360º</div>
+                      <div className="font-black underline truncate">{c.nome}</div>
+                      <div className="text-[10px] text-slate-400">{c.telefone || 'Sem Whats'} {c.temCredito ? `• 🎟️ Crédito: ${formatBRL(c.creditoValor)}` : '• Toque p/ Ficha 360º'}</div>
                     </button>
                     <div className="flex gap-1.5 shrink-0">
                       <button onClick={()=>setClientForm({...c})} className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center"><Edit3 className="w-3.5 h-3.5" /></button>
@@ -1927,8 +2111,12 @@
                   ))}
                 </div>
                 <textarea readOnly rows={8} value={selectedLeadMinuta.minutaTexto || buildOrcamentoText(selectedLeadMinuta)} className="w-full bg-slate-50 border border-slate-200 rounded-2xl p-3 text-[11px] font-mono text-slate-700" />
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button type="button" onClick={()=>openWhatsApp(selectedLeadMinuta.whatsapp, buildPixSinalText(selectedLeadMinuta))} className="py-2.5 rounded-full bg-[#0f5c47] text-white font-black text-[10px]">2. Enviar PIX &amp; Sinal</button>
+                  <button type="button" onClick={()=>openWhatsApp(selectedLeadMinuta.whatsapp, buildFichaCadastroText(selectedLeadMinuta))} className="py-2.5 rounded-full bg-[#5c3621] text-white font-black text-[10px]">3. Ficha de Cadastro</button>
+                </div>
                 <div className="grid grid-cols-2 gap-2">
-                  <button type="button" onClick={()=>openWhatsApp(selectedLeadMinuta.whatsapp, selectedLeadMinuta.minutaTexto || buildOrcamentoText(selectedLeadMinuta))} className="py-3 rounded-full bg-[#1db954] text-white font-black text-xs">📲 Enviar WhatsApp</button>
+                  <button type="button" onClick={()=>openWhatsApp(selectedLeadMinuta.whatsapp, selectedLeadMinuta.minutaTexto || buildOrcamentoText(selectedLeadMinuta))} className="py-3 rounded-full bg-[#1db954] text-white font-black text-xs">1. Enviar Proposta</button>
                   <button type="button" onClick={()=>askConfirm({ title:'Excluir Orçamento', message:`Excluir orçamento de ${selectedLeadMinuta.nomeCliente}?`, confirmLabel:'Sim, excluir', onConfirm:()=>{ setLeads(prev=>prev.filter(l=>l.id!==selectedLeadMinuta.id)); setSelectedLeadMinuta(null); showToast('Orçamento excluído.'); } })} className="py-3 rounded-full bg-rose-50 text-rose-600 font-black text-xs">🗑️ Excluir</button>
                 </div>
               </div>
