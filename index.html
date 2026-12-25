@@ -204,7 +204,7 @@
       try {
         const w = window.open('', '_blank', 'width=820,height=980');
         if (!w) { window.print(); return; }
-        const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"/><title>Voucher #${v.codigoReserva} - Trilho &amp; Charme</title><style>*{box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;background:#f8fafc;margin:0;padding:24px;color:#0f172a}.voucher{max-width:740px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:18px;overflow:hidden;border-top:6px solid #5c3621}.content{padding:26px 28px}.header{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:14px;border-bottom:1px solid #e2e8f0}.brand{font-size:20px;font-weight:900;color:#5c3621;letter-spacing:.3px}.subtitle{font-size:9px;font-weight:800;color:#475569;text-transform:uppercase;margin-top:3px;letter-spacing:.4px}.code{font-size:15px;font-weight:900;color:#5c3621}.sec-title{font-size:9px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin:18px 0 10px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 24px}.field-label{font-size:8px;font-weight:800;color:#64748b;text-transform:uppercase;margin-bottom:2px}.field-val{font-size:12px;font-weight:800;color:#0f172a}.box{border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;background:#fcfdff}.box-row{font-size:11.5px;line-height:1.45;margin:3px 0;color:#1e293b}.fin-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;text-align:center}.fin-card{border:1px solid #e2e8f0;border-radius:12px;padding:10px 8px;background:#f8fafc}.fin-label{font-size:8px;font-weight:800;color:#64748b;text-transform:uppercase;margin-bottom:3px}.fin-val{font-size:13px;font-weight:900;color:#0f172a}.fin-green{color:#15803d}.fin-red{color:#be123c}.status-bar{margin-top:10px;border-radius:10px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:900;${isPaid ? 'background:#ecfdf5;color:#15803d;' : 'background:#fff1f2;color:#be123c;'}}.policy{margin-top:18px;padding-top:14px;border-top:1px solid #e2e8f0}.policy-title{font-size:9px;font-weight:900;color:#5c3621;text-align:center;text-transform:uppercase;margin-bottom:8px}.policy-list{margin:0;padding:0;list-style:none;font-size:9.5px;line-height:1.42;color:#334155}.policy-list li{margin-bottom:3px}.footer{margin-top:16px;text-align:center;font-size:9.5px;color:#334155}.footer strong{color:#0f172a}.print-wrap{text-align:center;margin-top:18px}@media print{body{background:#fff;padding:0}.voucher{border:none;border-top:6px solid #5c3621;border-radius:0}.print-wrap{display:none}}</style></head><body><div class="voucher"><div class="content"><div class="header"><div><div class="brand">TRILHO &amp; CHARME</div><div class="subtitle">VOUCHER OFICIAL DE ATENDIMENTO • EMPRESA CREDENCIADA CADASTUR</div></div><div class="code">#${v.codigoReserva}</div></div><div class="sec-title">DADOS DO PASSAGEIRO &amp; SERVIÇO</div><div class="grid"><div><div class="field-label">PASSAGEIRO PRINCIPAL</div><div class="field-val">${v.nomePassageiro}</div></div><div><div class="field-label">TELEFONE / WHATSAPP</div><div class="field-val">${v.telefone || '—'}</div></div><div><div class="field-label">CPF</div><div class="field-val">${v.cpfCliente || '—'}</div></div><div><div class="field-label">TIPO DE SERVIÇO</div><div class="field-val">${srv.emoji} ${srv.label}</div></div><div><div class="field-label">DATA &amp; HORÁRIO</div><div class="field-val">${formatDateBR(v.dataServico)} às ${v.horaEmbarque}</div></div><div><div class="field-label">VOO / CIA AÉREA</div><div class="field-val">${v.vooCia || '—'}</div></div><div><div class="field-label">PASSAGEIROS &amp; BAGAGENS</div><div class="field-val">${v.pax} Pax • ${v.malas} Mala(s)</div></div><div><div class="field-label">VEÍCULO / GUIA</div><div class="field-val">${veiculoGuia}</div></div></div><div class="sec-title">ITINERÁRIO &amp; LOCAIS</div><div class="box"><div class="box-row"><strong>Origem / Embarque:</strong> ${v.origem || '—'}</div><div class="box-row"><strong>Destino / Desembarque:</strong> ${v.destino || '—'}</div>${v.observacoes ? `<div class="box-row"><strong>Observações:</strong> ${v.observacoes}</div>` : ''}</div><div class="sec-title">RESUMO FINANCEIRO</div><div class="fin-grid"><div class="fin-card"><div class="fin-label">VALOR TOTAL</div><div class="fin-val">${formatBRL(v.valorTotal)}</div></div><div class="fin-card"><div class="fin-label">SINAL PAGO</div><div class="fin-val fin-green">${formatBRL(v.valorSinal)}</div></div><div class="fin-card"><div class="fin-label">SALDO A PAGAR</div><div class="fin-val fin-red">${formatBRL(saldoVal)}</div></div></div><div class="status-bar"><span>${isPaid ? 'STATUS: QUITADO' : 'SALDO A PAGAR:'}</span><span>${formatBRL(isPaid ? 0 : saldoVal)}</span></div><div class="policy"><div class="policy-title">POLÍTICA DE NORMAS E DEVERES — TRILHO&amp;CHARME</div><ul class="policy-list"><li><strong>1. Atrasos e Alterações de Voo:</strong> Monitoramos os voos em tempo real. Se houver cancelamento ou alteração extrema, avise-nos. Remarcações sujeitas à disponibilidade.</li><li><strong>2. Tempo de Espera (Tolerância):</strong> No aeroporto, aguardamos até 1h30 após o pouso. Nos hotéis, a tolerância máxima é de 15 minutos.</li><li><strong>3. Bagagem:</strong> Limite correspondente ao veículo (1 mala grande + 1 de mão por pax em sedans). Excesso não informado gera cobrança extra.</li><li><strong>4. Crianças (Cadeirinhas):</strong> O uso é obrigatório por lei. Itens de cortesia devem ser solicitados no ato da reserva.</li><li><strong>5. Pagamento do Saldo:</strong> Deve ser efetuado via PIX um dia antes ou no momento do embarque com o motorista.</li><li><strong>6. Conduta no Veículo:</strong> Não é permitido fumar ou consumir alimentos que possam sujar o interior dos veículos.</li><li><strong>7. Cancelamentos:</strong> Com até 48 horas de antecedência, reembolso integral do sinal. Após esse prazo, retenção para custos operacionais.</li></ul></div><div class="footer"><div><strong>Atenciosamente, TRILHO&amp;CHARME (CNPJ: 54.201.522/0001-80)</strong></div><div><em>Viajar é colecionar momentos — que esta viagem seja mais um capítulo especial da sua história.</em></div></div></div></div><div class="print-wrap"><button onclick="window.print()" style="padding:12px 26px;background:#5c3621;color:#fff;border:0;border-radius:999px;font-weight:bold;cursor:pointer">🖨️ Imprimir / Salvar em PDF</button></div></body></html>`;
+        const html = `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"/><title>Voucher #${v.codigoReserva} - Trilho &amp; Charme</title><style>*{box-sizing:border-box}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;background:#f8fafc;margin:0;padding:24px;color:#0f172a}.voucher{max-width:740px;margin:0 auto;background:#fff;border:1px solid #e2e8f0;border-radius:18px;overflow:hidden;border-top:6px solid #5c3621}.content{padding:26px 28px}.header{display:flex;justify-content:space-between;align-items:flex-start;padding-bottom:14px;border-bottom:1px solid #e2e8f0}.brand{font-size:20px;font-weight:900;color:#5c3621;letter-spacing:.3px}.subtitle{font-size:9px;font-weight:800;color:#475569;text-transform:uppercase;margin-top:3px;letter-spacing:.4px}.code{font-size:15px;font-weight:900;color:#5c3621}.sec-title{font-size:9px;font-weight:800;color:#64748b;text-transform:uppercase;letter-spacing:.5px;margin:18px 0 10px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px 24px}.field-label{font-size:8px;font-weight:800;color:#64748b;text-transform:uppercase;margin-bottom:2px}.field-val{font-size:12px;font-weight:800;color:#0f172a}.box{border:1px solid #e2e8f0;border-radius:12px;padding:12px 14px;background:#fcfdff}.box-row{font-size:11.5px;line-height:1.45;margin:3px 0;color:#1e293b}.fin-grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;text-align:center}.fin-card{border:1px solid #e2e8f0;border-radius:12px;padding:10px 8px;background:#f8fafc}.fin-label{font-size:8px;font-weight:800;color:#64748b;text-transform:uppercase;margin-bottom:3px}.fin-val{font-size:13px;font-weight:900;color:#0f172a}.fin-green{color:#15803d}.fin-red{color:#be123c}.status-bar{margin-top:10px;border-radius:10px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:900;${isPaid ? 'background:#ecfdf5;color:#15803d;' : 'background:#fff1f2;color:#be123c;'}}.policy{margin-top:18px;padding-top:14px;border-top:1px solid #e2e8f0}.policy-title{font-size:9px;font-weight:900;color:#5c3621;text-transform:uppercase;margin-bottom:8px}.policy-list{margin:0;padding:0;list-style:none;font-size:9.5px;line-height:1.42;color:#334155}.policy-list li{margin-bottom:3px}.footer{margin-top:16px;text-align:center;font-size:9.5px;color:#334155}.footer strong{color:#0f172a}.print-wrap{text-align:center;margin-top:18px}@media print{body{background:#fff;padding:0}.voucher{border:none;border-top:6px solid #5c3621;border-radius:0}.print-wrap{display:none}}</style></head><body><div class="voucher"><div class="content"><div class="header"><div><div class="brand">TRILHO &amp; CHARME</div><div class="subtitle">VOUCHER OFICIAL DE ATENDIMENTO • EMPRESA CREDENCIADA CADASTUR</div></div><div class="code">#${v.codigoReserva}</div></div><div class="sec-title">DADOS DO PASSAGEIRO &amp; SERVIÇO</div><div class="grid"><div><div class="field-label">PASSAGEIRO PRINCIPAL</div><div class="field-val">${v.nomePassageiro}</div></div><div><div class="field-label">TELEFONE / WHATSAPP</div><div class="field-val">${v.telefone || '—'}</div></div><div><div class="field-label">CPF</div><div class="field-val">${v.cpfCliente || '—'}</div></div><div><div class="field-label">TIPO DE SERVIÇO</div><div class="field-val">${srv.emoji} ${srv.label}</div></div><div><div class="field-label">DATA &amp; HORÁRIO</div><div class="field-val">${formatDateBR(v.dataServico)} às ${v.horaEmbarque}</div></div><div><div class="field-label">VOO / CIA AÉREA</div><div class="field-val">${v.vooCia || '—'}</div></div><div><div class="field-label">PASSAGEIROS &amp; BAGAGENS</div><div class="field-val">${v.pax} Pax • ${v.malas} Mala(s)</div></div><div><div class="field-label">VEÍCULO / GUIA</div><div class="field-val">${veiculoGuia}</div></div></div><div class="sec-title">ITINERÁRIO &amp; LOCAIS</div><div class="box"><div class="box-row"><strong>Origem / Embarque:</strong> ${v.origem || '—'}</div><div class="box-row"><strong>Destino / Desembarque:</strong> ${v.destino || '—'}</div>${v.observacoes ? `<div class="box-row"><strong>Observações:</strong> ${v.observacoes}</div>` : ''}</div><div class="sec-title">RESUMO FINANCEIRO</div><div class="fin-grid"><div class="fin-card"><div class="fin-label">VALOR TOTAL</div><div class="fin-val">${formatBRL(v.valorTotal)}</div></div><div class="fin-card"><div class="fin-label">SINAL PAGO</div><div class="fin-val fin-green">${formatBRL(v.valorSinal)}</div></div><div class="fin-card"><div class="fin-label">SALDO A PAGAR</div><div class="fin-val fin-red">${formatBRL(saldoVal)}</div></div></div><div class="status-bar"><span>${isPaid ? 'STATUS: QUITADO' : 'SALDO A PAGAR:'}</span><span>${formatBRL(isPaid ? 0 : saldoVal)}</span></div><div class="policy"><div class="policy-title">POLÍTICA DE NORMAS E DEVERES — TRILHO&amp;CHARME</div><ul class="policy-list"><li><strong>1. Atrasos e Alterações de Voo:</strong> Monitoramos os voos em tempo real. Se houver cancelamento ou alteração extrema, avise-nos. Remarcações sujeitas à disponibilidade.</li><li><strong>2. Tempo de Espera (Tolerância):</strong> No aeroporto, aguardamos até 1h30 após o pouso. Nos hotéis, a tolerância máxima é de 15 minutos.</li><li><strong>3. Bagagem:</strong> Limite correspondente ao veículo (1 mala grande + 1 de mão por pax em sedans). Excesso não informado gera cobrança extra.</li><li><strong>4. Crianças (Cadeirinhas):</strong> O uso é obrigatório por lei. Itens de cortesia devem ser solicitados no ato da reserva.</li><li><strong>5. Pagamento do Saldo:</strong> Deve ser efetuado via PIX um dia antes ou no momento do embarque com o motorista.</li><li><strong>6. Conduta no Veículo:</strong> Não é permitido fumar ou consumir alimentos que possam sujar o interior dos veículos.</li><li><strong>7. Cancelamentos:</strong> Com até 48 horas de antecedência, reembolso integral do sinal. Após esse prazo, retenção para custos operacionais.</li></ul></div><div class="footer"><div><strong>Atenciosamente, TRILHO&amp;CHARME (CNPJ: 54.201.522/0001-80)</strong></div><div><em>Viajar é colecionar momentos — que esta viagem seja mais um capítulo especial da sua história.</em></div></div></div></div><div class="print-wrap"><button onclick="window.print()" style="padding:12px 26px;background:#5c3621;color:#fff;border:0;border-radius:999px;font-weight:bold;cursor:pointer">🖨️ Imprimir / Salvar em PDF</button></div></body></html>`;
         w.document.open(); w.document.write(html); w.document.close();
         setTimeout(() => { try { w.focus(); w.print(); } catch(e){} }, 350);
       } catch(e) { window.print(); }
@@ -321,7 +321,7 @@
       const [cfoPeriodFilter, setCfoPeriodFilter] = useState('TODOS');
       const [cfoFilterModalOpen, setCfoFilterModalOpen] = useState(false);
       const [cfoMarcoModalOpen, setCfoMarcoModalOpen] = useState(false);
-      const [cfoForm, setCfoForm] = useState({ tipo: 'ENTRADA', data: getTodayISO(), valor: '', categoria: CFO_CATEGORIES_ENTRADA[0], descricao: '', comNotaFiscal: false, pagoPorSocios: false });
+      const [cfoForm, setCfoForm] = useState({ tipo: 'ENTRADA', data: getTodayISO(), valor: '', categoria: CFO_CATEGORIES_ENTRADA[0], descricao: '', comNotaFiscal: false, pagoPorSocios: false, formaPagamento: 'PIX', taxaMaquininha: '' });
       const [extratoSearch, setExtratoSearch] = useState('');
       const [extratoTypeFilter, setExtratoTypeFilter] = useState('TODOS');
 
@@ -751,6 +751,43 @@
       const aReceberFuturo = reservas.filter(r=>r.statusSaldoCliente!=='Pago').reduce((a,r)=>a+Math.max(0,parseMoney(r.valorTotal)-parseMoney(r.valorSinal)),0);
       const aPagarMotFuturo = reservas.reduce((a,r)=>a+(r.alocacoes||[]).filter(al=>al.statusPagamento!=='Pago').reduce((s,al)=>s+Math.max(0,parseMoney(al.valorRepasse)-parseMoney(al.valorPago)),0),0);
       const caixaProjetado = saldoLiquido + aReceberFuturo - aPagarMotFuturo;
+
+      const isOwnDriverName = (name) => /pr[oó]pri[oa]|gustavo/i.test(String(name || ''));
+      const cfoPeriodReservas = reservas.filter(r => cfoPeriodFilter === 'TODOS' || String(r.dataServico || '').startsWith(cfoPeriodFilter));
+      let propriasQtd = 0, propriasValor = 0, tercQtd = 0, tercValor = 0;
+      cfoPeriodReservas.forEach(r => {
+        (r.alocacoes || []).forEach(al => {
+          const rep = parseMoney(al.valorRepasse);
+          if (isOwnDriverName(al.motoristaNome)) { propriasQtd += 1; propriasValor += rep; }
+          else { tercQtd += 1; tercValor += rep; }
+        });
+      });
+      const totalCorridasAloc = propriasQtd + tercQtd;
+      const propriasPct = totalCorridasAloc > 0 ? ((propriasQtd / totalCorridasAloc) * 100).toFixed(0) : '0';
+      const tercPct = totalCorridasAloc > 0 ? ((tercQtd / totalCorridasAloc) * 100).toFixed(0) : '0';
+
+      const meiYear = cfoPeriodFilter !== 'TODOS' ? parseInt(String(cfoPeriodFilter).slice(0, 4), 10) : new Date().getFullYear();
+      const meiTetoAnual = meiYear >= 2028 ? 140000 : meiYear === 2027 ? 110000 : 81000;
+      const meiTetoMensal = meiTetoAnual / 12;
+      const meiEntradasAno = transactions.filter(t => t.tipo !== 'SAIDA' && String(t.data || '').startsWith(String(meiYear)));
+      const meiComNF = meiEntradasAno.filter(t => t.comNotaFiscal).reduce((a, t) => a + parseMoney(t.valor), 0);
+      const meiSemNF = meiEntradasAno.filter(t => !t.comNotaFiscal).reduce((a, t) => a + parseMoney(t.valor), 0);
+      const meiTotalBruto = meiComNF + meiSemNF;
+      const meiPct = meiTetoAnual > 0 ? (meiTotalBruto / meiTetoAnual) * 100 : 0;
+      const meiMesesDecorridos = Math.max(1, meiYear === new Date().getFullYear() ? (new Date().getMonth() + 1) : 12);
+      const meiMediaMensal = meiTotalBruto / meiMesesDecorridos;
+      const meiProjecaoAnual = meiMediaMensal * 12;
+      const meiFaltaTeto = Math.max(0, meiTetoAnual - meiTotalBruto);
+      const meiStatus = meiPct > 120
+        ? { label: '🔴 RISCO CRÍTICO (>20% acima) — Desenquadramento RETROATIVO a Janeiro!', bar: 'bg-rose-600', box: 'bg-rose-50 border-rose-300 text-rose-800' }
+        : meiPct > 100
+          ? { label: '🟠 ACIMA DO TETO (até 20%) — Migrar p/ ME em Janeiro do próximo ano.', bar: 'bg-orange-500', box: 'bg-orange-50 border-orange-300 text-orange-800' }
+          : meiPct >= 80
+            ? { label: '🟡 ATENÇÃO (80%–100%) — Planeje com seu contador a migração para ME.', bar: 'bg-amber-400', box: 'bg-amber-50 border-amber-300 text-amber-900' }
+            : { label: '🟢 ZONA SEGURA (MEI dentro do limite legal)', bar: 'bg-emerald-500', box: 'bg-emerald-50 border-emerald-200 text-[#0f5c47]' };
+      const todayDay = new Date().getDate();
+      const showDasAlert = todayDay >= 15 && todayDay <= 20;
+
       const groupByCat = (list) => Object.entries(list.reduce((m,t)=>{ const k=t.categoria||'Outros'; m[k]=(m[k]||0)+parseMoney(t.valor); return m; },{})).map(([categoria,total])=>({categoria,total})).sort((a,b)=>b.total-a.total);
       const saidasPorCat = groupByCat(saidasTxs);
       const entradasPorCat = groupByCat(entradasTxs);
@@ -1683,10 +1720,10 @@
                     <div className="min-w-0 truncate"><span className="font-black">{r.nomePassageiro}</span> <span className="text-[10px] text-slate-400">{formatShortDateBR(r.dataServico)}</span></div>
                     <div className="flex items-center gap-1 shrink-0">
                       <span className={`font-black ${isPaid?'text-emerald-600':'text-[#0f5c47]'}`}>{isPaid ? 'Pago' : formatBRL(saldo)}</span>
-                      {isPaid ? (<>
-                        <button type="button" onClick={() => sendClientReceiptWhats(r)} className="px-2.5 py-1.5 rounded-full bg-[#1db954] text-white text-[9px] font-black">Recibo</button>
+                      <button type="button" onClick={() => sendClientReceiptWhats(r)} className="px-2.5 py-1.5 rounded-full bg-[#1db954] text-white text-[9px] font-black">Recibo</button>
+                      {isPaid ? (
                         <button type="button" onClick={() => askConfirm({ title: 'Desfazer Baixa', message: `Voltar #${r.codigoReserva} (${r.nomePassageiro}) para Pendente e remover a quitação do CFO?`, confirmLabel: 'Sim, desfazer', onConfirm: () => { setReservas(prev => prev.map(it => it.id === r.id ? { ...it, statusSaldoCliente: 'Pendente', valorSinal: it.valorSinalAntesQuitacao !== undefined ? it.valorSinalAntesQuitacao : it.valorSinal } : it)); setTransactions(prev => prev.filter(t => !(String(t.id||'').startsWith(`tx-quit-${r.codigoReserva}`)))); showToast('Baixa desfeita! Voltou para Pendente.'); } })} className="px-2.5 py-1.5 rounded-full bg-rose-50 text-rose-600 text-[9px] font-black">Desfazer</button>
-                      </>) : (
+                      ) : (
                         <button type="button" onClick={() => setPartialSettleModal({ mode:'RECEBER', reservaId:r.id, label:`#${r.codigoReserva} • ${r.nomePassageiro}`, inputValor:saldo.toFixed(2).replace('.',','), dataPagamento: getTodayISO(), formaPagamento: 'PIX' })} className="px-3 py-1.5 rounded-full bg-[#0f172a] text-white text-[10px] font-black">Baixar</button>
                       )}
                     </div>
@@ -1700,10 +1737,10 @@
                     <div className="min-w-0"><div className="font-black truncate">{item.alocacao.motoristaNome}</div><div className="text-[10px] text-slate-400">#{item.reserva.codigoReserva} {item.reserva.nomePassageiro}</div></div>
                     <div className="flex items-center gap-1 shrink-0">
                       <span className={`font-black ${isPaid?'text-emerald-600':'text-rose-600'}`}>{isPaid ? 'Pago' : formatBRL(rest)}</span>
-                      {isPaid ? (<>
-                        <button type="button" onClick={() => sendDriverReceiptWhats(item.reserva, item.alocacao)} className="px-2.5 py-1.5 rounded-full bg-[#1db954] text-white text-[9px] font-black">Recibo</button>
+                      <button type="button" onClick={() => sendDriverReceiptWhats(item.reserva, item.alocacao)} className="px-2.5 py-1.5 rounded-full bg-[#1db954] text-white text-[9px] font-black">Recibo</button>
+                      {isPaid ? (
                         <button type="button" onClick={() => askConfirm({ title: 'Desfazer Pagamento', message: `Voltar repasse de ${item.alocacao.motoristaNome} (#${item.reserva.codigoReserva}) para Pendente e remover do CFO?`, confirmLabel: 'Sim, desfazer', onConfirm: () => { setReservas(prev => prev.map(it => it.id !== item.reserva.id ? it : { ...it, alocacoes: (it.alocacoes||[]).map((a,idx) => (`${it.id}::${a.id||idx}` === item.key) ? { ...a, valorPago: 0, statusPagamento: 'Pendente' } : a) })); setTransactions(prev => prev.filter(t => !(t.categoria==='Motorista terceirizado' && String(t.descricao||'').includes(`#${item.reserva.codigoReserva}`) && String(t.descricao||'').includes(item.alocacao.motoristaNome)))); showToast('Pagamento desfeito!'); } })} className="px-2.5 py-1.5 rounded-full bg-rose-50 text-rose-600 text-[9px] font-black">Desfazer</button>
-                      </>) : (
+                      ) : (
                         <button type="button" onClick={() => setPartialSettleModal({ mode:'PAGAR', reservaId:item.reserva.id, alocKey:item.key, label:`${item.alocacao.motoristaNome} (#${item.reserva.codigoReserva})`, inputValor:rest.toFixed(2).replace('.',','), dataPagamento: getTodayISO(), formaPagamento: 'PIX' })} className="px-3 py-1.5 rounded-full bg-[#5c3621] text-white text-[10px] font-black">Pagar</button>
                       )}
                     </div>
@@ -1842,22 +1879,112 @@
                 <div className="bg-white rounded-3xl p-3.5 shadow-sm"><div className="text-[8px] font-black text-slate-400 uppercase">COM NOTA FISCAL</div><div className="text-sm font-black mt-1">{formatBRL(filteredTxs.filter(t=>t.comNotaFiscal).reduce((a,t)=>a+parseMoney(t.valor),0))}</div></div>
                 <div className="bg-white rounded-3xl p-3.5 shadow-sm"><div className="text-[8px] font-black text-slate-400 uppercase">PAGO POR SÓCIOS</div><div className="text-sm font-black text-[#c27816] mt-1">{formatBRL(filteredTxs.filter(t=>t.pagoPorSocios).reduce((a,t)=>a+parseMoney(t.valor),0))}</div></div>
               </div>
+
+              <div className="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-black text-[#5c3621] uppercase">🚘 PRÓPRIAS vs. TERCEIRIZADAS</span>
+                  <span className="text-[9px] font-bold text-slate-400">{totalCorridasAloc} corrida(s)</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2 text-center">
+                  <div className="bg-emerald-50/70 rounded-2xl p-2.5">
+                    <div className="text-[8px] font-black text-[#0f5c47] uppercase">PRÓPRIAS ({propriasPct}%)</div>
+                    <div className="text-sm font-black text-[#0f5c47] mt-0.5">{propriasQtd} corridas</div>
+                    <div className="text-[10px] font-bold text-emerald-700">{formatBRL(propriasValor)}</div>
+                  </div>
+                  <div className="bg-amber-50/70 rounded-2xl p-2.5">
+                    <div className="text-[8px] font-black text-amber-800 uppercase">TERCEIRIZADAS ({tercPct}%)</div>
+                    <div className="text-sm font-black text-[#5c3621] mt-0.5">{tercQtd} corridas</div>
+                    <div className="text-[10px] font-bold text-amber-800">{formatBRL(tercValor)}</div>
+                  </div>
+                </div>
+                <div className="w-full h-2 rounded-full bg-amber-200 overflow-hidden flex">
+                  <div className="h-full bg-[#0f5c47]" style={{ width: `${propriasPct}%` }} />
+                </div>
+                <div className="text-[9px] text-slate-400 font-bold text-center">Cadastre-se como &quot;Gustavo (Próprio)&quot; em Motoristas p/ separar automático.</div>
+              </div>
+
+              <div className="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <div className="text-[10px] font-black text-[#5c3621] uppercase">🛡️ TERMÔMETRO MEI • {meiYear}</div>
+                    <div className="text-[9px] text-slate-400 font-bold">Teto LC 238/2026: {formatBRL(meiTetoAnual)}/ano ({formatBRL(meiTetoMensal)}/mês)</div>
+                  </div>
+                  <span className="text-xs font-black text-slate-900">{meiPct.toFixed(1)}%</span>
+                </div>
+                {showDasAlert && (
+                  <div className="bg-amber-50 border border-amber-300 rounded-2xl px-3 py-1.5 text-[10px] font-black text-amber-900">
+                    📅 Lembrete: o DAS mensal do MEI vence dia 20!
+                  </div>
+                )}
+                <div className="w-full h-2.5 rounded-full bg-slate-100 overflow-hidden">
+                  <div className={`h-full transition-all ${meiStatus.bar}`} style={{ width: `${Math.min(100, Math.max(0, meiPct))}%` }} />
+                </div>
+                <div className="grid grid-cols-3 gap-1.5 text-center">
+                  <div className="bg-emerald-50/70 rounded-2xl p-2"><div className="text-[7px] font-black text-emerald-700 uppercase">COM NF</div><div className="text-[10px] font-black text-emerald-800">{formatBRL(meiComNF)}</div></div>
+                  <div className="bg-slate-50 rounded-2xl p-2"><div className="text-[7px] font-black text-slate-500 uppercase">SEM NF</div><div className="text-[10px] font-black text-slate-700">{formatBRL(meiSemNF)}</div></div>
+                  <div className="bg-amber-50/70 rounded-2xl p-2"><div className="text-[7px] font-black text-amber-800 uppercase">TOTAL BRUTO</div><div className="text-[10px] font-black text-[#5c3621]">{formatBRL(meiTotalBruto)}</div></div>
+                </div>
+                <div className={`rounded-2xl border px-3 py-2 text-[10px] font-black ${meiStatus.box}`}>
+                  {meiStatus.label}
+                </div>
+                <div className="flex justify-between text-[9px] font-bold text-slate-500 px-1">
+                  <span>Média: {formatBRL(meiMediaMensal)}/mês</span>
+                  <span>Projeção: {formatBRL(meiProjecaoAnual)}/ano</span>
+                </div>
+                {meiFaltaTeto > 0 && <div className="text-[9px] font-bold text-slate-500 px-1">Faltam <span className="font-black text-slate-800">{formatBRL(meiFaltaTeto)}</span> para atingir o teto de {meiYear}.</div>}
+                <button type="button" onClick={() => {
+                  const msg = [
+                    `📄 *RESUMO FISCAL MEI — TRILHO & CHARME (${meiYear})*`,
+                    ``,
+                    `📊 *Teto Legal (${meiYear}):* ${formatBRL(meiTetoAnual)}/ano`,
+                    `• *Com Nota Fiscal:* *${formatBRL(meiComNF)}*`,
+                    `• *Sem Nota Fiscal:* *${formatBRL(meiSemNF)}*`,
+                    `• *Total Bruto:* *${formatBRL(meiTotalBruto)}* (${meiPct.toFixed(1)}%)`,
+                    ``,
+                    `📈 *Média Mensal:* ${formatBRL(meiMediaMensal)}/mês`,
+                    `🔮 *Projeção Anual:* ${formatBRL(meiProjecaoAnual)}/ano`,
+                    ``,
+                    `🛡️ *Situação:* ${meiStatus.label}`,
+                    ``,
+                    `CNPJ: 54.201.522/0001-80`
+                  ].join('\n');
+                  openWhatsApp(reportPhone, msg);
+                }} className="w-full py-2.5 rounded-full bg-[#0f5c47] text-white font-black text-[10px]">📄 Relatório p/ Contador (WhatsApp)</button>
+              </div>
             </div>
           )}
 
           {activeModule === 'CFO' && cfoTab === 'LANCAR' && (
-            <div className="bg-white rounded-3xl p-4 shadow-sm space-y-3">
+            <div className="bg-white rounded-3xl p-4 shadow-sm space-y-2.5">
+              <div className="text-[11px] font-black text-slate-900 uppercase">＋ NOVO LANÇAMENTO FINANCEIRO</div>
               <div className="grid grid-cols-2 gap-2">
-                <button onClick={()=>setCfoForm({...cfoForm,tipo:'ENTRADA',categoria:CFO_CATEGORIES_ENTRADA[0]})} className={`py-2.5 rounded-full text-xs font-black ${cfoForm.tipo==='ENTRADA'?'bg-[#0f5c47] text-white':'bg-slate-100'}`}>+ Entrada</button>
-                <button onClick={()=>setCfoForm({...cfoForm,tipo:'SAIDA',categoria:CFO_CATEGORIES_SAIDA[0]})} className={`py-2.5 rounded-full text-xs font-black ${cfoForm.tipo==='SAIDA'?'bg-rose-600 text-white':'bg-slate-100'}`}>- Saída</button>
+                <button type="button" onClick={()=>setCfoForm({...cfoForm, tipo:'ENTRADA', categoria:CFO_CATEGORIES_ENTRADA[0]})} className={`py-2 rounded-full text-xs font-black ${cfoForm.tipo==='ENTRADA'?'bg-[#0f5c47] text-white':'bg-slate-100'}`}>+ Entrada</button>
+                <button type="button" onClick={()=>setCfoForm({...cfoForm, tipo:'SAIDA', categoria:CFO_CATEGORIES_SAIDA[0]})} className={`py-2 rounded-full text-xs font-black ${cfoForm.tipo==='SAIDA'?'bg-rose-600 text-white':'bg-slate-100'}`}>- Saída</button>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <input type="date" value={cfoForm.data} onChange={e=>setCfoForm({...cfoForm,data:e.target.value})} className="bg-slate-50 border rounded-2xl px-3 py-2 text-xs font-bold" />
-                <input type="text" inputMode="decimal" placeholder="Valor R$" value={cfoForm.valor} onChange={e=>setCfoForm({...cfoForm,valor:e.target.value})} className="bg-slate-50 border rounded-2xl px-3 py-2 text-xs font-bold" />
+                <input type="text" inputMode="decimal" placeholder="Valor (R$)" value={cfoForm.valor} onChange={e=>setCfoForm({...cfoForm,valor:e.target.value})} className="bg-slate-50 border rounded-2xl px-3 py-2 text-xs font-bold" />
               </div>
               <select value={cfoForm.categoria} onChange={e=>setCfoForm({...cfoForm,categoria:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3 py-2 text-xs font-bold">
                 {(cfoForm.tipo==='ENTRADA'?CFO_CATEGORIES_ENTRADA:CFO_CATEGORIES_SAIDA).map(c=><option key={c} value={c}>{c}</option>)}
               </select>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block text-[8px] font-black text-slate-400 uppercase mb-1">FORMA DE PAGAMENTO</label>
+                  <select value={cfoForm.formaPagamento||'PIX'} onChange={e=>setCfoForm({...cfoForm,formaPagamento:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3 py-2 text-xs font-bold">
+                    <option value="PIX">PIX</option>
+                    <option value="Cartão">Cartão</option>
+                    <option value="Dinheiro">Dinheiro</option>
+                    <option value="Link">Link</option>
+                  </select>
+                </div>
+                {cfoForm.tipo === 'ENTRADA' && cfoForm.formaPagamento === 'Cartão' && (
+                  <div>
+                    <label className="block text-[8px] font-black text-slate-400 uppercase mb-1">TAXA MAQUININHA (R$)</label>
+                    <input type="text" inputMode="decimal" placeholder="Ex: 12,50" value={cfoForm.taxaMaquininha||''} onChange={e=>setCfoForm({...cfoForm,taxaMaquininha:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3 py-2 text-xs font-bold" />
+                  </div>
+                )}
+              </div>
               <input type="text" placeholder="Descrição *" value={cfoForm.descricao} onChange={e=>setCfoForm({...cfoForm,descricao:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3 py-2 text-xs font-bold" />
               <div className="flex items-center gap-3 px-1">
                 <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700"><input type="checkbox" checked={Boolean(cfoForm.comNotaFiscal)} onChange={e=>setCfoForm({...cfoForm,comNotaFiscal:e.target.checked})} className="w-4 h-4 rounded" /><span>Com Nota Fiscal</span></label>
@@ -1865,48 +1992,16 @@
               </div>
               <button onClick={()=>{
                 const val = parseMoney(cfoForm.valor); if(val<=0||!cfoForm.descricao.trim()){ showToast('Preencha valor e descrição.','error'); return; }
-                setTransactions(prev=>[{id:`tx-${Date.now()}`,...cfoForm,valor:val}, ...prev]); setCfoForm({...cfoForm,valor:'',descricao:'',comNotaFiscal:false,pagoPorSocios:false}); setCfoTab('PAINEL'); showToast('Lançamento salvo!');
+                const taxa = (cfoForm.tipo==='ENTRADA' && cfoForm.formaPagamento==='Cartão') ? parseMoney(cfoForm.taxaMaquininha) : 0;
+                const newTxs = [{id:`tx-${Date.now()}`,...cfoForm,valor:val,descricao:`${cfoForm.descricao.trim()} (${cfoForm.formaPagamento||'PIX'})`}];
+                if (taxa > 0) {
+                  newTxs.push({ id:`tx-taxa-${Date.now()+1}`, tipo:'SAIDA', data:cfoForm.data, categoria:'Taxas de Cartão / Maquininha', descricao:`Taxa Maquininha - ${cfoForm.descricao.trim()}`, valor:taxa, comNotaFiscal:false, pagoPorSocios:false });
+                }
+                setTransactions(prev=>[...newTxs, ...prev]);
+                setCfoForm({...cfoForm,valor:'',descricao:'',comNotaFiscal:false,pagoPorSocios:false,taxaMaquininha:''});
+                setCfoTab('PAINEL');
+                showToast(taxa > 0 ? 'Lançamento e taxa da maquininha salvos!' : 'Lançamento salvo!');
               }} className="w-full py-3 rounded-full bg-[#c27816] text-white font-black text-xs">SALVAR LANÇAMENTO</button>
-            </div>
-          )}
-
-          {activeModule === 'CFO' && cfoTab === 'DRE' && (
-            <div className="bg-white rounded-3xl p-4 shadow-sm space-y-2.5 text-xs font-bold">
-              <div className="font-black text-[#5c3621] uppercase">DRE GERENCIAL</div>
-              <div className="flex justify-between"><span>(+) Receita Bruta</span><span className="text-emerald-600">{formatBRL(totalEntradas)}</span></div>
-              <div className="flex justify-between"><span>(-) Despesas Totais</span><span className="text-rose-600">-{formatBRL(totalSaidas)}</span></div>
-              <div className="flex justify-between font-black border-t pt-2"><span>(=) Resultado Líquido</span><span>{formatBRL(saldoLiquido)}</span></div>
-            </div>
-          )}
-
-          {activeModule === 'CFO' && cfoTab === 'MIX' && (
-            <div className="space-y-3">
-              <div className="bg-white rounded-3xl p-4 shadow-sm space-y-1.5">
-                <div className="text-[10px] font-black text-rose-600 uppercase">SAÍDAS POR CATEGORIA</div>
-                {saidasPorCat.map(i=><div key={i.categoria} className="flex justify-between text-xs font-bold border-b pb-1"><span>{i.categoria}</span><span className="text-rose-600">{formatBRL(i.total)}</span></div>)}
-              </div>
-              <div className="bg-white rounded-3xl p-4 shadow-sm space-y-1.5">
-                <div className="text-[10px] font-black text-emerald-700 uppercase">RECEITAS POR CATEGORIA</div>
-                {entradasPorCat.map(i=><div key={i.categoria} className="flex justify-between text-xs font-bold border-b pb-1"><span>{i.categoria}</span><span className="text-emerald-600">{formatBRL(i.total)}</span></div>)}
-              </div>
-            </div>
-          )}
-
-          {activeModule === 'CFO' && cfoTab === 'EXTRATO' && (
-            <div className="space-y-2">
-              <div className="bg-white rounded-3xl p-3 shadow-sm space-y-2">
-                <input type="text" placeholder="Buscar no extrato..." value={extratoSearch} onChange={e=>setExtratoSearch(e.target.value)} className="w-full bg-slate-50 border rounded-full px-4 py-2 text-xs font-bold" />
-                <div className="grid grid-cols-3 gap-1">{['TODOS','ENTRADA','SAIDA'].map(tp=><button key={tp} onClick={()=>setExtratoTypeFilter(tp)} className={`py-1.5 rounded-full text-[10px] font-black ${extratoTypeFilter===tp?'bg-[#0f172a] text-white':'bg-slate-100'}`}>{tp}</button>)}</div>
-              </div>
-              {sortedExtrato.slice(0,80).map(t => (
-                <div key={t.id} className="bg-white rounded-3xl px-3.5 py-2.5 shadow-sm flex justify-between items-center gap-2 text-xs">
-                  <div className="min-w-0"><div className="font-black truncate">{t.descricao}</div><div className="text-[10px] text-slate-400">{formatDateBR(t.data)} • {t.categoria}</div></div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    <span className={`font-black ${t.tipo==='SAIDA'?'text-rose-600':'text-emerald-600'}`}>{t.tipo==='SAIDA'?'-':'+'}{formatBRL(t.valor)}</span>
-                    <button onClick={()=>setEditingTxModal({...t, valor: String(parseMoney(t.valor)).replace('.',',')})} className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center"><Edit3 className="w-3 h-3" /></button>
-                  </div>
-                </div>
-              ))}
             </div>
           )}
 
@@ -2110,6 +2205,19 @@
                     setPartialSettleModal(null);
                   }} className={`py-2.5 rounded-full text-white font-black text-xs ${partialSettleModal.mode==='RECEBER'?'bg-[#0f5c47]':'bg-[#5c3621]'}`}>Confirmar Baixa</button>
                 </div>
+                <button type="button" onClick={()=>{
+                  const val = parseMoney(partialSettleModal.inputValor);
+                  const dataPgto = partialSettleModal.dataPagamento || getTodayISO();
+                  const formaPgto = partialSettleModal.formaPagamento || 'PIX';
+                  if(partialSettleModal.mode==='RECEBER'){
+                    const r = reservas.find(x=>x.id===partialSettleModal.reservaId);
+                    if(r) sendClientReceiptWhats({ ...r, valorTotal: parseMoney(r.valorTotal) || val, dataUltimoPagamento: dataPgto, formaPagamento: formaPgto });
+                  } else {
+                    const r = reservas.find(x=>x.id===partialSettleModal.reservaId);
+                    const aloc = r ? (r.alocacoes||[]).find((a,idx)=>`${r.id}::${a.id||idx}`===partialSettleModal.alocKey) : null;
+                    if(r && aloc) sendDriverReceiptWhats(r, { ...aloc, valorPago: val > 0 ? val : aloc.valorRepasse, dataPagamento: dataPgto, formaPagamento: formaPgto });
+                  }
+                }} className="w-full py-2.5 rounded-full bg-[#1db954] text-white font-black text-xs">📨 Enviar Recibo (WhatsApp)</button>
               </div>
             </div>
           )}
