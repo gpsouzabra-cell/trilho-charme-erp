@@ -423,6 +423,24 @@
 
       const sendClientReceiptWhats = (r) => {
         const srv = SERVICE_LABELS[r.tipoServico] || SERVICE_LABELS.IN;
+        const codeTag = `#${r.codigoReserva}`;
+        const txsReserva = transactions
+          .filter(t => t.tipo !== 'SAIDA' && (String(t.id || '').includes(`-${r.codigoReserva}`) || String(t.descricao || '').includes(codeTag)))
+          .sort((a, b) => String(a.data || '').localeCompare(String(b.data || '')));
+        const total = parseMoney(r.valorTotal);
+        const isPaid = r.statusSaldoCliente === 'Pago' || (total > 0 && parseMoney(r.valorSinal) >= total - 0.01);
+        const discriminacao = txsReserva.length > 0
+          ? txsReserva.map(t => {
+              const cat = String(t.categoria || '').toLowerCase();
+              const label = cat.includes('sinal') ? 'Sinal' : cat.includes('quita') ? 'Quitação' : 'Pagamento';
+              const forma = (String(t.descricao || '').match(/\((PIX|Cartão|Dinheiro|Link)\)/i) || [])[1] || r.formaPagamento || 'PIX';
+              return `• *${label}:* ${formatBRL(t.valor)} em ${formatDateBR(t.data)} (${forma})`;
+            })
+          : [
+              parseMoney(r.valorSinal) > 0
+                ? `• *Sinal / Pago:* ${formatBRL(r.valorSinal)} em ${formatDateBR(r.dataUltimoPagamento || getTodayISO())} (${r.formaPagamento || 'PIX'})`
+                : `• *Pagamento:* ${formatBRL(total)} em ${formatDateBR(r.dataUltimoPagamento || getTodayISO())} (${r.formaPagamento || 'PIX'})`
+            ];
         const msg = [
           `🧾 *RECIBO DE QUITAÇÃO — TRILHO & CHARME*`,
           ``,
@@ -431,8 +449,9 @@
           `👤 *Passageiro:* ${r.nomePassageiro}`,
           `📅 *Serviço:* ${srv.short} em ${formatDateBR(r.dataServico)}`,
           ``,
-          `💰 *VALOR TOTAL:* *${formatBRL(r.valorTotal)}*`,
-          `✅ *STATUS:* *QUITADO* em ${formatDateBR(r.dataUltimoPagamento || getTodayISO())} (${r.formaPagamento || 'PIX'})`,
+          `💰 *VALOR TOTAL:* *${formatBRL(total)}*`,
+          ...discriminacao,
+          `✅ *STATUS:* *${isPaid ? 'QUITADO' : 'PARCIAL / PENDENTE'}*`,
           ``,
           `Agradecemos a preferência e confiança.`,
           ``,
@@ -443,6 +462,19 @@
 
       const sendDriverReceiptWhats = (r, aloc) => {
         const drvObj = drivers.find(d => d.id === aloc.motoristaId) || {};
+        const codeTag = `#${r.codigoReserva}`;
+        const txsMot = transactions
+          .filter(t => t.tipo === 'SAIDA' && t.categoria === 'Motorista terceirizado' && String(t.descricao || '').includes(codeTag) && String(t.descricao || '').toLowerCase().includes(String(aloc.motoristaNome || '').toLowerCase()))
+          .sort((a, b) => String(a.data || '').localeCompare(String(b.data || '')));
+        const totalRep = parseMoney(aloc.valorRepasse);
+        const totalPago = parseMoney(aloc.valorPago);
+        const isPaid = aloc.statusPagamento === 'Pago' || (totalRep > 0 && totalPago >= totalRep - 0.01);
+        const discriminacao = txsMot.length > 0
+          ? txsMot.map(t => {
+              const forma = (String(t.descricao || '').match(/\((PIX|Cartão|Dinheiro|Link)\)/i) || [])[1] || aloc.formaPagamento || 'PIX';
+              return `• *Pago:* ${formatBRL(t.valor)} em ${formatDateBR(t.data)} (${forma})`;
+            })
+          : [`• *Pago:* ${formatBRL(totalPago || totalRep)} em ${formatDateBR(aloc.dataPagamento || getTodayISO())} (${aloc.formaPagamento || 'PIX'})`];
         const msg = [
           `🧾 *COMPROVANTE DE REPASSE — TRILHO & CHARME*`,
           ``,
@@ -452,8 +484,9 @@
           `👤 *Passageiro:* ${r.nomePassageiro}`,
           `📅 *Data da Corrida:* ${formatDateBR(r.dataServico)} às ${r.horaEmbarque}`,
           ``,
-          `💵 *VALOR PAGO:* *${formatBRL(aloc.valorPago || aloc.valorRepasse)}*`,
-          `✅ *STATUS:* *PAGO* em ${formatDateBR(aloc.dataPagamento || getTodayISO())} (${aloc.formaPagamento || 'PIX'})`,
+          `💵 *VALOR ACORDADO:* *${formatBRL(totalRep)}*`,
+          ...discriminacao,
+          `✅ *STATUS:* *${isPaid ? 'PAGO' : 'PARCIAL / PENDENTE'}*`,
           ``,
           `Obrigado pela parceria.`
         ].join('\n');
@@ -586,12 +619,14 @@
         const obsBlock = obsClean ? `📝 *${hasCadeirinha ? 'Obs / Cadeirinhas' : 'Obs'}:*\n${obsClean}` : '';
 
         const tipo = reserva.tipoServico || 'IN';
-        const introMotorista = tipo === 'OUT'
+        const destLow = String(reserva.destino || '').toLowerCase();
+        const isDescidaAeroporto = tipo === 'OUT' || /aeroporto|\bpoa\b|salgado filho/.test(destLow);
+        const introMotorista = isDescidaAeroporto
           ? 'Passando para confirmar que serei o seu motorista responsável pelo trajeto de retorno até o Aeroporto. Faremos uma viagem segura e muito tranquila.'
           : (tipo === 'TOUR' || tipo === 'CIDADE')
             ? 'Passando para confirmar que serei o seu motorista responsável pelo seu atendimento privativo na Serra Gaúcha. Faremos um trajeto seguro e muito tranquilo.'
             : 'Passando para confirmar que serei o seu motorista responsável pelo trajeto até a Serra Gaúcha. Faremos uma viagem segura e muito tranquila.';
-        const rodapeMotorista = tipo === 'OUT'
+        const rodapeMotorista = isDescidaAeroporto
           ? 'Estarei a postos no local de embarque no horário combinado. Peço pontualidade! Até breve e excelente retorno.'
           : (tipo === 'TOUR' || tipo === 'CIDADE')
             ? 'Estarei no local de embarque no horário combinado. Até já.'
@@ -599,26 +634,41 @@
 
         const vooFormatado = formatFlightWithLink(reserva.vooCia);
         const map = {
-          '{{nome}}': reserva.nomePassageiro || 'Passageiro', '{{telefone}}': reserva.telefone || '', '{{codigo}}': reserva.codigoReserva || '',
-          '{{servico}}': srv.label, '{{data}}': formatDateBR(reserva.dataServico), '{{horario}}': reserva.horaEmbarque || '',
-          '{{voo}}': vooFormatado || 'Não informado', '{{pax}}': reserva.pax || '02', '{{malas}}': reserva.malas || '02',
-          '{{origem}}': reserva.origem || '', '{{destino}}': reserva.destino || '', '{{obs}}': obsBlock,
-          '{{intro_motorista}}': introMotorista, '{{rodape_motorista}}': rodapeMotorista,
-          '{{saldo}}': formatBRL(saldo), '{{repasse}}': formatBRL(firstAloc.valorRepasse || 0),
-          '{{motorista}}': firstAloc.motoristaNome || 'Motorista a confirmar', '{{telefone_motorista}}': firstAloc.motoristaTelefone || drvObj.telefone || '',
-          '{{tipo_veiculo}}': reserva.veiculoSolicitado || 'Sedan', '{{modelo_veiculo}}': firstAloc.veiculo || drvObj.veiculo || reserva.veiculoSolicitado || 'Sedan',
-          '{{placa}}': firstAloc.placa || drvObj.placa || 'A confirmar'
+          '{{nome}}': reserva.nomePassageiro || 'Passageiro',
+          '{{telefone}}': reserva.telefone || '',
+          '{{codigo}}': reserva.codigoReserva || '',
+          '{{data}}': formatDateBR(reserva.dataServico),
+          '{{horario}}': reserva.horaEmbarque || '',
+          '{{servico}}': srv.label || 'Transfer',
+          '{{pax}}': reserva.pax || '02',
+          '{{malas}}': reserva.malas || '02',
+          '{{voo}}': vooFormatado,
+          '{{origem}}': reserva.origem || '',
+          '{{destino}}': reserva.destino || '',
+          '{{motorista}}': firstAloc.motoristaNome || drvObj.nome || 'A definir',
+          '{{telefone_motorista}}': firstAloc.motoristaTelefone || drvObj.telefone || '',
+          '{{tipo_veiculo}}': reserva.veiculoSolicitado || drvObj.veiculo || 'Sedan',
+          '{{modelo_veiculo}}': firstAloc.veiculo || drvObj.veiculo || reserva.veiculoSolicitado || 'Sedan',
+          '{{placa}}': firstAloc.placa || drvObj.placa || 'A confirmar',
+          '{{repasse}}': formatBRL(firstAloc.valorRepasse || 0),
+          '{{saldo}}': formatBRL(saldo),
+          '{{obs}}': obsBlock,
+          '{{intro_motorista}}': introMotorista,
+          '{{rodape_motorista}}': rodapeMotorista
         };
         let res = String(tplText || '');
         if (!vooFormatado) {
           res = res.replace(/^✈️\s*\*?Voo:\*?\s*\{\{voo\}\}\n?/gm, '');
         }
-        // Evita título duplicado quando um modelo antigo já traz "Obs / Cadeirinhas:" antes de {{obs}}
+        // Evita título duplicado ou vazio quando um modelo antigo já traz "Obs / Cadeirinhas:" antes de {{obs}}
         if (obsBlock) {
           res = res.replace(/📝\s*\*?Obs\s*\/\s*Cadeirinhas(?:\s*\/\s*Pet)?:\*?\s*\{\{obs\}\}/gi, '{{obs}}');
+        } else {
+          res = res.replace(/^📝\s*\*?Obs\s*\/\s*Cadeirinhas(?:\s*\/\s*Pet)?:\*?\s*\{\{obs\}\}\n?/gim, '');
+          res = res.replace(/^📝\s*\*?Obs\s*\/\s*Cadeirinhas(?:\s*\/\s*Pet)?:\*?\s*$/gim, '');
         }
         Object.entries(map).forEach(([k,v]) => { res = res.split(k).join(String(v)); });
-        return res.replace(/\n{3,}/g, '\n\n');
+        return res.replace(/\n{3,}/g, '\n\n').trim();
       };
 
       const handleConvertLeadToVoucher = (lead) => {
@@ -791,7 +841,7 @@
       const groupByCat = (list) => Object.entries(list.reduce((m,t)=>{ const k=t.categoria||'Outros'; m[k]=(m[k]||0)+parseMoney(t.valor); return m; },{})).map(([categoria,total])=>({categoria,total})).sort((a,b)=>b.total-a.total);
       const saidasPorCat = groupByCat(saidasTxs);
       const entradasPorCat = groupByCat(entradasTxs);
-      const sortedExtrato = [...filteredTxs].filter(t => (extratoTypeFilter==='TODOS'||(extratoTypeFilter==='ENTRADA'&&t.tipo!=='SAIDA')||(extratoTypeFilter==='SAIDA'&&t.tipo==='SAIDA')) && (!extratoSearch.trim() || String(t.descricao||'').toLowerCase().includes(extratoSearch.toLowerCase()) || String(t.categoria||'').toLowerCase().includes(extratoSearch.toLowerCase()))).sort((a,b)=>String(b.data||'').localeCompare(String(a.data||'')));
+      const sortedExtrato = [...filteredTxs].filter(t => (extratoTypeFilter==='TODOS'||(extratoTypeFilter==='ENTRADA'&&t.tipo!=='SAIDA')||(extratoTypeFilter==='SAIDA'&&t.tipo==='SAIDA')) && (!extratoSearch.trim() || String(t.descricao||'').toLowerCase().includes(extratoSearch.toLowerCase()) || String(t.categoria||'').toLowerCase().includes(extratoSearch.toLowerCase()))).sort((a,b)=>String(a.data||'9999-12-31').localeCompare(String(b.data||'9999-12-31')));
 
       const vendidosLeads = leads.filter(l=>l.status==='Vendidos');
       const naoFechadosLeads = leads.filter(l=>l.status==='Não Fechados');
@@ -810,9 +860,17 @@
         }
         const q = crmSearch.trim().toLowerCase();
         return !q || String(l.nomeCliente||'').toLowerCase().includes(q) || String(l.whatsapp||'').toLowerCase().includes(q) || formatShortDateBR(d||l.dataCriacao).toLowerCase().includes(q) || formatDateBR(d||l.dataCriacao).toLowerCase().includes(q);
+      }).sort((a, b) => {
+        const da = (a.tipoServico==='SO_VOLTA' ? (a.dataVolta||a.dataIda) : (a.dataIda||a.dataVolta)) || '9999-12-31';
+        const db = (b.tipoServico==='SO_VOLTA' ? (b.dataVolta||b.dataIda) : (b.dataIda||b.dataVolta)) || '9999-12-31';
+        return String(da).localeCompare(String(db));
       });
 
-      const sortedReservasDesc = [...reservas].sort((a,b)=>String(b.dataServico||'').localeCompare(String(a.dataServico||'')));
+      const sortedReservasDesc = [...reservas].sort((a,b)=> {
+        const da = `${a.dataServico||'9999-12-31'} ${a.horaEmbarque||'23:59'}`;
+        const db = `${b.dataServico||'9999-12-31'} ${b.horaEmbarque||'23:59'}`;
+        return da.localeCompare(db);
+      });
       const activeVoucher = reservas.find(r=>r.id===selectedVoucherId) || sortedReservasDesc[0] || null;
       const filteredAlocar = sortedReservasDesc.filter(r => {
         const d = r.dataServico || '';
@@ -1598,6 +1656,27 @@
                   ].join('\n');
                   openWhatsApp(reportPhone, txt);
                 }} className="w-full py-3 rounded-full bg-[#0f172a] text-white font-black text-xs">📋 Relatório Geral 3 Dias p/ Meu Whats</button>
+                <button type="button" onClick={()=>{
+                  const targetList = [...filteredAlocar].sort((a,b) => `${a.dataServico||'9999-12-31'} ${a.horaEmbarque||'23:59'}`.localeCompare(`${b.dataServico||'9999-12-31'} ${b.horaEmbarque||'23:59'}`));
+                  if (targetList.length === 0) { showToast('Nenhuma corrida no filtro atual.', 'error'); return; }
+                  const periodLabel = alocarFilter === 'HOJE' ? `HOJE (${formatDateBR(todayISO)})`
+                    : alocarFilter === 'AMANHA' ? `AMANHÃ (${formatDateBR(amanhaISO)})`
+                    : alocarFilter === 'PROX7' ? 'PRÓXIMOS 7 DIAS'
+                    : alocarFilter === 'DE_ATE' ? `${formatDateBR(alocarStartDate)} a ${formatDateBR(alocarEndDate)}`
+                    : 'FILTRO ATUAL';
+                  const lines = [
+                    `🚘 *RELATÓRIO DE MOTORISTAS ALOCADOS — ${periodLabel}*`,
+                    `📊 *TOTAL:* ${targetList.length} corrida(s)`,
+                    ...targetList.map(r => {
+                      const alocs = r.alocacoes || [];
+                      const motStr = alocs.length > 0
+                        ? alocs.map(a => `🚘 *${a.motoristaNome}* • ${a.veiculo || r.veiculoSolicitado || 'Sedan'}${a.placa ? ` (${a.placa})` : ''}`).join('\n')
+                        : `⚠️ *SEM MOTORISTA ALOCADO*`;
+                      return `\n⏰ *${formatShortDateBR(r.dataServico)} às ${r.horaEmbarque}* • #${r.codigoReserva}\n👤 *Cliente:* ${r.nomePassageiro} (${r.pax} Pax)\n${motStr}\n📍 ${simplifyLocationForGroup(r.origem)} ➔ ${simplifyLocationForGroup(r.destino)}`;
+                    })
+                  ];
+                  openWhatsApp(reportPhone, lines.join('\n'));
+                }} className="w-full py-3 rounded-full bg-[#1db954] text-white font-black text-xs">📋 Relatório Motoristas Alocados (Whats)</button>
               </div>
               <div className="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-2.5">
                 <div className="text-[11px] font-black text-[#5c3621] uppercase">2. ALOCAR MOTORISTA(S) &amp; VEÍCULOS</div>
