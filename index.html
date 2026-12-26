@@ -113,7 +113,7 @@
       { id: 'tpl-1', titulo: '1. Apresentação do Motorista (Inteligente)', destino: 'MOTORISTA', texto: TPL_1_TEXTO },
       { id: 'tpl-2', titulo: '2. Chegada Tempo Bom (p/ Mot. encaminhar)', destino: 'MOTORISTA', texto: 'Olá, *{{nome}}*! Sejam muito bem-vindos a Porto Alegre.\n\nSeu motorista executivo *{{motorista}}* ({{tipo_veiculo}} • Modelo *{{modelo_veiculo}}* • Placa *{{placa}}*) aguarda vocês.\n\n📍 Nosso ponto de encontro será no canteiro central, em frente à *PORTA 3* (basta atravessar a área dos táxis).\n\nPara otimizarmos o embarque, peço que me avise:\n\n1. O voo pousou\n2. Estamos com as malas\n\nAssim que avisarem das malas, vou imediatamente para a *PORTA 3* receber vocês. Fico no aguardo.' },
       { id: 'tpl-3', titulo: '3. Chegada Com Chuva (p/ Mot. encaminhar)', destino: 'MOTORISTA', texto: 'Olá, *{{nome}}*! Sejam muito bem-vindos a Porto Alegre.\n\nSeu motorista executivo *{{motorista}}* ({{tipo_veiculo}} • Modelo *{{modelo_veiculo}}* • Placa *{{placa}}*) aguarda vocês.\n\n🌧️ Para o total conforto de vocês neste dia de chuva, nosso encontro será na *PORTA 5 (2º ANDAR)*, pois é um local *100% COBERTO*.\n\nPara agilizar, peço que me avise:\n\n1. O voo pousou\n2. Estamos com as malas\n\nAssim que avisarem das malas, subo imediatamente para a *PORTA 5*. Fico no aguardo.' },
-      { id: 'tpl-4', titulo: '4. Cobrança de Saldo', destino: 'CLIENTE', texto: 'Olá, *{{nome}}*! Tudo bem?\n\nPassando para lembrar do saldo pendente referente à reserva *#{{codigo}}* ({{data}}), no valor de *{{saldo}}*.\n\n🔑 *CHAVE PIX (CNPJ)* — toque e segure para copiar:\n\n54.201.522/0001-80\n\n👤 Gustavo Pereira de Souza • InfinitePay\n\nAssim que realizar a transferência, nos envie o comprovante por aqui para emitirmos seu *RECIBO DE QUITAÇÃO*.' },
+      { id: 'tpl-4', titulo: '4. Cobrança de Saldo', destino: 'CLIENTE', texto: 'Olá, *{{nome}}*! Tudo bem?\n\nPassando para lembrar do saldo pendente referente à reserva *#{{codigo}}* ({{data}}), no valor de *{{saldo}}*.\n\n🔑 *CHAVE PIX (CNPJ)* — toque e segure para copiar:\n\n54201522000180\n\n👤 Gustavo Pereira de Souza • InfinitePay\n\nAssim que realizar a transferência, nos envie o comprovante por aqui para emitirmos seu *RECIBO DE QUITAÇÃO*.' },
       { id: 'tpl-5', titulo: '5. Dados do Transfer (Ida - Inteligente)', destino: 'CLIENTE', texto: '🔵 *CONFIRMAÇÃO DE TRANSFER IN (CHEGADA) — TRILHO & CHARME*\n\n🔖 *Reserva:* *#{{codigo}}*\n\n👤 *Passageiro:* {{nome}}\n📅 *Data e Horário:* {{data}} às *{{horario}}*\n✈️ *Voo:* {{voo}}\n👥 *Qtd:* {{pax}} Pax • {{malas}} Malas\n\n📍 *Embarque:* {{origem}}\n🏁 *Destino:* {{destino}}\n\n🚘 *Motorista:* {{motorista}} ({{telefone_motorista}})\n🚗 *Tipo:* {{tipo_veiculo}} • *Modelo:* {{modelo_veiculo}} • *Placa:* *{{placa}}*\n\n{{obs}}\n\nEstamos acompanhando seu voo em tempo real.' },
       { id: 'tpl-6', titulo: '6. Dados do Transfer (Volta - Inteligente)', destino: 'CLIENTE', texto: '🔴 *CONFIRMAÇÃO DE TRANSFER OUT (RETORNO) — TRILHO & CHARME*\n\n🔖 *Reserva:* *#{{codigo}}*\n\n👤 *Passageiro:* {{nome}}\n📅 *Data e Horário de Saída do Hotel:* {{data}} às *{{horario}}*\n✈️ *Voo:* {{voo}}\n\n📍 *Embarque:* {{origem}}\n🏁 *Destino:* {{destino}}\n\n🚘 *Motorista:* {{motorista}} ({{telefone_motorista}})\n🚗 *Tipo:* {{tipo_veiculo}} • *Modelo:* {{modelo_veiculo}} • *Placa:* *{{placa}}*\n\n{{obs}}\n\n⏰ *ATENÇÃO:* O horário acima refere-se à saída da sua hospedagem. Pedimos pontualidade no lobby.' },
       { id: 'tpl-7', titulo: '7. Transfer Interno (Na Cidade)', destino: 'CLIENTE', texto: '🟢 *TRANSFER EXECUTIVO INTERNO — TRILHO & CHARME*\n\n🔖 *Reserva:* *#{{codigo}}*\n\n👤 *Passageiro:* {{nome}}\n📅 *Data e Horário:* {{data}} às *{{horario}}*\n\n📍 *Origem:* {{origem}}\n🏁 *Destino:* {{destino}}\n\n🚘 *Motorista:* {{motorista}} ({{telefone_motorista}})\n🚗 *Tipo:* {{tipo_veiculo}} • *Modelo:* {{modelo_veiculo}} • *Placa:* *{{placa}}*\n\n{{obs}}\n\nQualquer alteração de horário, nos avise com antecedência.' },
@@ -318,6 +318,8 @@
 
       const [clientesSubTab, setClientesSubTab] = useState('MOTORISTAS');
       const [clientesOnlyCredit, setClientesOnlyCredit] = useState(false);
+      const [driverSearch, setDriverSearch] = useState('');
+      const [clientSearch, setClientSearch] = useState('');
       const [driverForm, setDriverForm] = useState({ id: null, nome: '', telefone: '', pix: '', veiculo: '', placa: '' });
       const [clientForm, setClientForm] = useState({ id: null, nome: '', telefone: '', cpf: '', temCredito: false, creditoValor: '', creditoDescricao: '', creditoMotivo: '', creditoStatus: 'DISPONIVEL' });
       const [selectedClientProfile, setSelectedClientProfile] = useState(null);
@@ -582,7 +584,7 @@
           ``,
           `🔑 *CHAVE PIX (CNPJ)* — toque e segure para copiar:`,
           ``,
-          `54.201.522/0001-80`,
+          `54201522000180`,
           ``,
           `👤 Gustavo Pereira de Souza • InfinitePay`,
           ``,
@@ -1885,7 +1887,14 @@
                     }});
                   }} className="w-full py-3 rounded-full bg-[#5c3621] text-white font-black text-xs">{driverForm.id?'Salvar Alterações':'+ Cadastrar Motorista'}</button>
                 </div>
-                {drivers.map(d => (
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input type="text" placeholder="Buscar motorista por nome, veículo ou placa..." value={driverSearch} onChange={e=>setDriverSearch(e.target.value)} className="w-full bg-white border border-slate-200 rounded-full pl-9 pr-3.5 py-2 text-xs font-bold shadow-sm" />
+                </div>
+                {drivers.filter(d => {
+                  const q = driverSearch.trim().toLowerCase();
+                  return !q || String(d.nome||'').toLowerCase().includes(q) || String(d.telefone||'').toLowerCase().includes(q) || String(d.veiculo||'').toLowerCase().includes(q) || String(d.placa||'').toLowerCase().includes(q);
+                }).map(d => (
                   <div key={d.id} className="bg-white rounded-3xl px-4 py-3 shadow-sm flex justify-between items-center gap-2 text-xs">
                     <button onClick={()=>setSelectedDriverProfile(d)} className="text-left min-w-0 flex-1">
                       <div className="font-black underline truncate">{d.nome}</div>
@@ -1920,8 +1929,15 @@
                     }});
                   }} className="w-full py-3 rounded-full bg-[#0f5c47] text-white font-black text-xs">{clientForm.id?'Salvar Alterações':'+ Cadastrar Cliente'}</button>
                 </div>
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input type="text" placeholder="Buscar cliente por nome, WhatsApp ou CPF..." value={clientSearch} onChange={e=>setClientSearch(e.target.value)} className="w-full bg-white border border-slate-200 rounded-full pl-9 pr-3.5 py-2 text-xs font-bold shadow-sm" />
+                </div>
                 <label className="flex items-center gap-2 px-2 text-[11px] font-bold text-slate-600"><input type="checkbox" checked={clientesOnlyCredit} onChange={e=>setClientesOnlyCredit(e.target.checked)} className="w-4 h-4 rounded" /><span>Mostrar apenas clientes com crédito</span></label>
-                {(clientesOnlyCredit ? clientsWithAvailableCredit : clients).map(c => (
+                {(clientesOnlyCredit ? clientsWithAvailableCredit : clients).filter(c => {
+                  const q = clientSearch.trim().toLowerCase();
+                  return !q || String(c.nome||'').toLowerCase().includes(q) || String(c.telefone||'').toLowerCase().includes(q) || String(c.cpf||'').toLowerCase().includes(q);
+                }).map(c => (
                   <div key={c.id} className="bg-white rounded-3xl px-4 py-3 shadow-sm flex justify-between items-center gap-2 text-xs">
                     <button onClick={()=>setSelectedClientProfile(c)} className="text-left min-w-0 flex-1">
                       <div className="font-black underline truncate">{c.nome}</div>
@@ -2340,12 +2356,20 @@
                   </div>
                   <button type="button" onClick={() => {
                     const ordered = [...cliRes].sort((a,b)=>`${a.dataServico||'9999-12-31'} ${a.horaEmbarque||'23:59'}`.localeCompare(`${b.dataServico||'9999-12-31'} ${b.horaEmbarque||'23:59'}`));
+                    const totalPagoCli = ordered.reduce((a,r)=>a+(r.statusSaldoCliente==='Pago'?parseMoney(r.valorTotal):parseMoney(r.valorSinal)),0);
+                    const totalAReceberCli = Math.max(0, totalGasto - totalPagoCli);
                     const lines = [
                       `👤 *HISTÓRICO DO CLIENTE — ${selectedClientProfile.nome}*`,
                       `📊 *TOTAL:* ${ordered.length} voucher(s) • *${formatBRL(totalGasto)}*`,
+                      `✅ *Pago / Sinais:* *${formatBRL(totalPagoCli)}* | ⏳ *A Receber:* *${formatBRL(totalAReceberCli)}*`,
                       ...ordered.map(r => {
                         const srv = SERVICE_LABELS[r.tipoServico] || SERVICE_LABELS.IN;
-                        return `\n${srv.emoji} *${formatShortDateBR(r.dataServico)} às ${r.horaEmbarque}* • #${r.codigoReserva}\n💰 *Valor:* *${formatBRL(r.valorTotal)}* (${r.statusSaldoCliente==='Pago'?'Quitado':'Pendente'})\n📍 ${simplifyLocationForGroup(r.origem)} ➔ ${simplifyLocationForGroup(r.destino)}`;
+                        const tot = parseMoney(r.valorTotal);
+                        const sinal = parseMoney(r.valorSinal);
+                        const isPaid = r.statusSaldoCliente === 'Pago' || (tot > 0 && sinal >= tot - 0.01);
+                        const saldo = Math.max(0, tot - sinal);
+                        const statusLinha = isPaid ? `Quitado` : (sinal > 0 ? `Sinal pago: ${formatBRL(sinal)} • Falta: *${formatBRL(saldo)}*` : `Pendente: *${formatBRL(saldo)}*`);
+                        return `\n${srv.emoji} *${formatShortDateBR(r.dataServico)} às ${r.horaEmbarque}* • #${r.codigoReserva}\n💰 *Valor:* *${formatBRL(tot)}* (${statusLinha})\n📍 ${simplifyLocationForGroup(r.origem)} ➔ ${simplifyLocationForGroup(r.destino)}`;
                       })
                     ];
                     openWhatsApp(reportPhone, lines.join('\n'));
