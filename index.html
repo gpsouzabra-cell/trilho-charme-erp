@@ -308,7 +308,7 @@
       const [alocarEndDate, setAlocarEndDate] = useState('');
       const [alocarDriverStatus, setAlocarDriverStatus] = useState('TODOS');
       const [alocarSelectedReservaId, setAlocarSelectedReservaId] = useState('');
-      const [alocarForm, setAlocarForm] = useState({ motoristaId: '', valorRepasse: '200' });
+      const [alocarForm, setAlocarForm] = useState({ motoristaId: '', valorRepasse: '' });
 
       const [fluxoMode, setFluxoMode] = useState('RECEBER');
       const [fluxoDateFilter, setFluxoDateFilter] = useState('TODAS');
@@ -627,14 +627,18 @@
         const hasCadeirinha = /cadeirinha|beb[eê]\s*conforto|assento/i.test(obsClean);
         const obsBlock = obsClean ? `📝 *${hasCadeirinha ? 'Obs / Cadeirinhas' : 'Obs'}:*\n${obsClean}` : '';
 
-        const tipo = reserva.tipoServico || 'IN';
+        const tipo = String(reserva.tipoServico || 'IN').toUpperCase();
         const destLow = String(reserva.destino || '').toLowerCase();
-        const isDescidaAeroporto = tipo === 'OUT' || /aeroporto|\bpoa\b|salgado filho/.test(destLow);
+        const isAeroportoDestino = /aeroporto|\bpoa\b|salgado filho|rodovi[aá]ria/.test(destLow);
+        const isSerraDestino = /gramado|canela|nova petr[oó]polis|bento|garibaldi|carlos barbosa|serra/.test(destLow);
+        const isDescidaAeroporto = tipo === 'OUT' || isAeroportoDestino;
         const introMotorista = isDescidaAeroporto
           ? 'Passando para confirmar que serei o seu motorista responsável pelo trajeto de retorno até o Aeroporto. Faremos uma viagem segura e muito tranquila.'
           : (tipo === 'TOUR' || tipo === 'CIDADE')
             ? 'Passando para confirmar que serei o seu motorista responsável pelo seu atendimento privativo na Serra Gaúcha. Faremos um trajeto seguro e muito tranquilo.'
-            : 'Passando para confirmar que serei o seu motorista responsável pelo trajeto até a Serra Gaúcha. Faremos uma viagem segura e muito tranquila.';
+            : isSerraDestino
+              ? 'Passando para confirmar que serei o seu motorista responsável pelo trajeto até a Serra Gaúcha. Faremos uma viagem segura e muito tranquila.'
+              : `Passando para confirmar que serei o seu motorista responsável pelo seu trajeto até ${simplifyLocationForGroup(reserva.destino)}. Faremos uma viagem segura e muito tranquila.`;
         const rodapeMotorista = isDescidaAeroporto
           ? 'Estarei a postos no local de embarque no horário combinado. Peço pontualidade! Até breve e excelente retorno.'
           : (tipo === 'TOUR' || tipo === 'CIDADE')
@@ -915,7 +919,7 @@
         if (alocarDriverStatus === 'COM_MOT' && !hasMot) return false;
         return true;
       });
-      const activeAlocar = filteredAlocar.find(r => r.id === alocarSelectedReservaId) || sortedReservasDesc.find(r => r.id === alocarSelectedReservaId) || filteredAlocar[0] || null;
+      const activeAlocar = filteredAlocar.find(r => r.id === alocarSelectedReservaId) || filteredAlocar[0] || null;
       const driverConflict = (() => {
         if (!activeAlocar || !alocarForm.motoristaId) return null;
         const targetMins = timeToMinutes(activeAlocar.horaEmbarque);
@@ -1640,7 +1644,7 @@
                 <div className="text-[11px] font-black text-[#5c3621] uppercase">1. FILTRAR &amp; RELATÓRIOS</div>
                 <div className="grid grid-cols-4 gap-1">
                   {[{id:'HOJE',l:'Hoje'},{id:'AMANHA',l:'Amanhã'},{id:'PROX7',l:'Próx. 7d'},{id:'TODAS',l:'Todas'}].map(df => (
-                    <button key={df.id} type="button" onClick={() => setAlocarFilter(df.id)} className={`py-1.5 rounded-full text-[10px] font-black ${alocarFilter === df.id ? 'bg-[#5c3621] text-white' : 'bg-slate-100 text-slate-600'}`}>{df.l}</button>
+                    <button key={df.id} type="button" onClick={() => { setAlocarFilter(df.id); setAlocarSelectedReservaId(''); setAlocarForm({ motoristaId: '', valorRepasse: '' }); }} className={`py-1.5 rounded-full text-[10px] font-black ${alocarFilter === df.id ? 'bg-[#5c3621] text-white' : 'bg-slate-100 text-slate-600'}`}>{df.l}</button>
                   ))}
                 </div>
                 <div className="grid grid-cols-3 gap-1">
@@ -1649,10 +1653,10 @@
                     {id:'SEM_MOT', l:'⚠️ Não Alocados'},
                     {id:'COM_MOT', l:'✅ Alocados'}
                   ].map(st => (
-                    <button key={st.id} type="button" onClick={() => setAlocarDriverStatus(st.id)} className={`py-1.5 rounded-full text-[9.5px] font-black ${alocarDriverStatus === st.id ? 'bg-[#0f172a] text-white' : 'bg-slate-100 text-slate-600'}`}>{st.l}</button>
+                    <button key={st.id} type="button" onClick={() => { setAlocarDriverStatus(st.id); setAlocarSelectedReservaId(''); setAlocarForm({ motoristaId: '', valorRepasse: '' }); }} className={`py-1.5 rounded-full text-[9.5px] font-black ${alocarDriverStatus === st.id ? 'bg-[#0f172a] text-white' : 'bg-slate-100 text-slate-600'}`}>{st.l}</button>
                   ))}
                 </div>
-                <select value={activeAlocar?.id || ''} onChange={e => setAlocarSelectedReservaId(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-xs font-bold">
+                <select value={activeAlocar?.id || ''} onChange={e => { setAlocarSelectedReservaId(e.target.value); setAlocarForm({ motoristaId: '', valorRepasse: '' }); }} className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-xs font-bold">
                   {filteredAlocar.length === 0 ? <option value="">Nenhuma corrida no filtro</option> : filteredAlocar.map(r => {
                     const srv = SERVICE_LABELS[r.tipoServico] || SERVICE_LABELS.IN;
                     return (
@@ -1744,12 +1748,15 @@
                     ⚠️ Motorista já tem corrida próxima às {driverConflict.horaEmbarque} (#{driverConflict.codigoReserva} {driverConflict.nomePassageiro})!
                   </div>
                 )}
-                <input type="text" inputMode="decimal" value={alocarForm.valorRepasse} onChange={e=>setAlocarForm({...alocarForm,valorRepasse:e.target.value})} placeholder="200" className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-xs font-bold" />
+                <input type="text" inputMode="decimal" value={alocarForm.valorRepasse} onChange={e=>setAlocarForm({...alocarForm,valorRepasse:e.target.value})} placeholder="Valor do repasse (R$)" className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-xs font-bold" />
                 <button type="button" onClick={()=>{
                   if(!activeAlocar) return;
                   const drv = drivers.find(d=>d.id===alocarForm.motoristaId);
                   if(!drv) { showToast('Selecione um motorista.', 'error'); return; }
-                  setReservas(prev => prev.map(r => r.id===activeAlocar.id ? {...r, alocacoes: [...(r.alocacoes||[]), { id:`aloc-${Date.now()}`, motoristaId:drv.id, motoristaNome:drv.nome, motoristaTelefone:drv.telefone||'', veiculo:drv.veiculo||'Sedan', placa:drv.placa||'', valorRepasse:parseMoney(alocarForm.valorRepasse), valorPago:0, statusPagamento:'Pendente' }]} : r));
+                  const repVal = parseMoney(alocarForm.valorRepasse);
+                  if(repVal <= 0) { showToast('Informe o valor do repasse.', 'error'); return; }
+                  setReservas(prev => prev.map(r => r.id===activeAlocar.id ? {...r, alocacoes: [...(r.alocacoes||[]), { id:`aloc-${Date.now()}`, motoristaId:drv.id, motoristaNome:drv.nome, motoristaTelefone:drv.telefone||'', veiculo:drv.veiculo||'Sedan', placa:drv.placa||'', valorRepasse:repVal, valorPago:0, statusPagamento:'Pendente' }]} : r));
+                  setAlocarForm({ motoristaId: '', valorRepasse: '' });
                   showToast(`${drv.nome} escalado!`);
                 }} className="w-full py-3 rounded-full bg-[#5c3621] text-white font-black text-xs">Salvar Alocação</button>
 
