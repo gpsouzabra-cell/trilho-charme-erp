@@ -237,6 +237,11 @@
       const [cfoTab, setCfoTab] = useState('PAINEL');
 
       const [systemPin, setSystemPin] = useState('2026');
+      const [salesPin, setSalesPin] = useState('1111');
+      const [opsPin, setOpsPin] = useState('2222');
+      const [userRole, setUserRole] = useState('ADMIN');
+      const [newSalesPinInput, setNewSalesPinInput] = useState('');
+      const [newOpsPinInput, setNewOpsPinInput] = useState('');
       const [reportPhone, setReportPhone] = useState('54992351208');
       const [cadasturUrl, setCadasturUrl] = useState(CADASTUR_CERT_URL);
       const [orcCustomText, setOrcCustomText] = useState(null);
@@ -333,6 +338,8 @@
       const applyPayload = (raw) => {
         if (!raw || typeof raw !== 'object') return;
         if (raw.systemPin) setSystemPin(String(raw.systemPin));
+        if (raw.salesPin) setSalesPin(String(raw.salesPin));
+        if (raw.opsPin) setOpsPin(String(raw.opsPin));
         if (raw.reportPhone) setReportPhone(String(raw.reportPhone));
         if (raw.cadasturUrl) setCadasturUrl(String(raw.cadasturUrl));
         if (raw.marcoZero) setMarcoZero(raw.marcoZero);
@@ -361,8 +368,8 @@
       }, []);
       useEffect(() => {
         if (!isLoadedRef.current) return;
-        saveLocal({ systemPin, reportPhone, cadasturUrl, marcoZero, cfoMarcoZero, campaigns, packages, drivers, clients, reservas, leads, transactions, templates, updatedAt: new Date().toISOString() });
-      }, [systemPin, reportPhone, cadasturUrl, marcoZero, cfoMarcoZero, campaigns, packages, drivers, clients, reservas, leads, transactions, templates]);
+        saveLocal({ systemPin, salesPin, opsPin, reportPhone, cadasturUrl, marcoZero, cfoMarcoZero, campaigns, packages, drivers, clients, reservas, leads, transactions, templates, updatedAt: new Date().toISOString() });
+      }, [systemPin, salesPin, opsPin, reportPhone, cadasturUrl, marcoZero, cfoMarcoZero, campaigns, packages, drivers, clients, reservas, leads, transactions, templates]);
 
       const todayISO = getTodayISO(), amanhaISO = getOffsetISO(1), next7ISO = getOffsetISO(7), next30ISO = getOffsetISO(30);
 
@@ -390,7 +397,7 @@
       }, [reservas, clients, amanhaISO]);
 
       const handleDownloadJsonBackup = () => {
-        const payload = { systemPin, reportPhone, cadasturUrl, marcoZero, cfoMarcoZero, campaigns, packages, drivers, clients, reservas, leads, transactions, templates, updatedAt: new Date().toISOString() };
+        const payload = { systemPin, salesPin, opsPin, reportPhone, cadasturUrl, marcoZero, cfoMarcoZero, campaigns, packages, drivers, clients, reservas, leads, transactions, templates, updatedAt: new Date().toISOString() };
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a'); a.href = url; a.download = `trilho-charme-backup-${getTodayISO()}.json`; a.click(); URL.revokeObjectURL(url);
@@ -763,8 +770,28 @@
           if (pinInput.length >= 4) return;
           const next = pinInput + d; setPinInput(next);
           if (next.length === 4) {
-            if (next === systemPin) setTimeout(() => { setIsUnlocked(true); setPinInput(''); }, 100);
-            else setTimeout(() => { setPinInput(''); showToast('PIN incorreto.', 'error'); }, 200);
+            if (next === systemPin) {
+              setTimeout(() => { setUserRole('ADMIN'); setIsUnlocked(true); setPinInput(''); }, 100);
+            } else if (next === salesPin) {
+              setTimeout(() => {
+                setUserRole('VENDAS');
+                setActiveModule('COMERCIAL');
+                setComercialTab('ORCAMENTO');
+                setIsUnlocked(true);
+                setPinInput('');
+              }, 100);
+            } else if (next === opsPin) {
+              setTimeout(() => {
+                setUserRole('OPERACIONAL');
+                setActiveModule('VOUCHERS');
+                setVouchersTab('ALOCAR');
+                setClientesSubTab('MOTORISTAS');
+                setIsUnlocked(true);
+                setPinInput('');
+              }, 100);
+            } else {
+              setTimeout(() => { setPinInput(''); showToast('PIN incorreto.', 'error'); }, 200);
+            }
           }
         };
         return (
@@ -929,12 +956,12 @@
                 <div className="w-10 h-10 rounded-full bg-[#0f5c47] text-white flex items-center justify-center shrink-0"><Car className="w-5 h-5" /></div>
                 <div className="min-w-0">
                   <div className="font-black text-sm truncate">Trilho &amp; Charme</div>
-                  <div className="text-[9px] font-black text-emerald-700 truncate">● ONLINE • VERCEL • @trilhoecharme</div>
+                  <div className="text-[9px] font-black text-emerald-700 truncate">● ONLINE • {userRole === 'ADMIN' ? 'ADMIN' : userRole === 'VENDAS' ? 'VENDAS' : 'OPERACIONAL'}</div>
                 </div>
               </div>
               <div className="flex items-center gap-1 shrink-0">
                 <button onClick={()=>setActiveModule('VOUCHERS')} className="px-2.5 py-1.5 rounded-full bg-[#5c3621] text-white text-[10px] font-black">VOUCHERS</button>
-                <button onClick={()=>setActiveModule('CFO')} className="px-2.5 py-1.5 rounded-full bg-[#c27816] text-white text-[10px] font-black">$ CFO</button>
+                {userRole === 'ADMIN' && <button onClick={()=>setActiveModule('CFO')} className="px-2.5 py-1.5 rounded-full bg-[#c27816] text-white text-[10px] font-black">$ CFO</button>}
                 <button onClick={()=>setPinModalOpen(true)} className="w-8 h-8 rounded-full bg-slate-100 text-slate-600 flex items-center justify-center"><Lock className="w-3.5 h-3.5" /></button>
               </div>
             </header>
@@ -945,30 +972,37 @@
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="font-black text-base">TRILHO &amp; CHARME</div>
-                  <div className="text-[9px] font-black text-amber-200/80 uppercase">EXPERIÊNCIAS • CONFIANÇA • VIP</div>
+                  <div className="text-[9px] font-black text-amber-200/80 uppercase">EXPERIÊNCIAS • CONFIANÇA • {userRole}</div>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <button onClick={()=>setActiveModule('COMERCIAL')} className="px-2.5 py-1.5 rounded-full bg-[#0f5c47] text-white text-[10px] font-black">🔄 CRM</button>
-                  <button onClick={()=>setActiveModule('CFO')} className="px-2.5 py-1.5 rounded-full bg-[#c27816] text-white text-[10px] font-black">$ CFO</button>
+                  {userRole !== 'OPERACIONAL' && <button onClick={()=>setActiveModule('COMERCIAL')} className="px-2.5 py-1.5 rounded-full bg-[#0f5c47] text-white text-[10px] font-black">🔄 CRM</button>}
+                  {userRole === 'ADMIN' && <button onClick={()=>setActiveModule('CFO')} className="px-2.5 py-1.5 rounded-full bg-[#c27816] text-white text-[10px] font-black">$ CFO</button>}
                   <button onClick={()=>setPinModalOpen(true)} className="w-8 h-8 rounded-full bg-white/15 flex items-center justify-center"><Lock className="w-3.5 h-3.5" /></button>
                 </div>
               </div>
               <div className="grid grid-cols-5 gap-1.5 text-center">
                 <button onClick={()=>setVouchersTab('BANCO')} className="bg-black/20 rounded-2xl py-2"><div className="text-sm font-black">{voucherHeaderStats.servicos}</div><div className="text-[7px] font-black uppercase text-amber-100/80">SERVIÇOS</div></button>
                 <button onClick={()=>setVouchersTab('BANCO')} className="bg-black/20 rounded-2xl py-2"><div className="text-sm font-black">{voucherHeaderStats.pax}</div><div className="text-[7px] font-black uppercase text-amber-100/80">PAX</div></button>
-                <button onClick={()=>{ setVouchersTab('CLIENTES'); setClientesSubTab('CLIENTES'); }} className="bg-black/20 rounded-2xl py-2"><div className="text-sm font-black">{voucherHeaderStats.clientes}</div><div className="text-[7px] font-black uppercase text-amber-100/80">CLIENTES</div></button>
-                <button onClick={()=>{ setFluxoMode('RECEBER'); setVouchersTab('FLUXO'); }} className="bg-black/20 rounded-2xl py-2"><div className="text-sm font-black">{voucherHeaderStats.aCobrar}</div><div className="text-[7px] font-black uppercase text-amber-100/80">A COBRAR</div></button>
-                <button onClick={()=>{ setAlocarFilter('AMANHA'); setAlocarDriverStatus('SEM_MOT'); setVouchersTab('ALOCAR'); }} className="bg-[#f5b800] text-[#3a2214] rounded-2xl py-2"><div className="text-sm font-black">{voucherHeaderStats.semMotAmanhaCount}</div><div className="text-[6.5px] font-black uppercase">S/ MOT. AMANHÃ</div></button>
+                <button onClick={()=>{ if (userRole !== 'OPERACIONAL') { setVouchersTab('CLIENTES'); setClientesSubTab('CLIENTES'); } }} className="bg-black/20 rounded-2xl py-2"><div className="text-sm font-black">{voucherHeaderStats.clientes}</div><div className="text-[7px] font-black uppercase text-amber-100/80">CLIENTES</div></button>
+                <button onClick={()=>{ if (userRole === 'ADMIN') { setFluxoMode('RECEBER'); setVouchersTab('FLUXO'); } }} className="bg-black/20 rounded-2xl py-2"><div className="text-sm font-black">{voucherHeaderStats.aCobrar}</div><div className="text-[7px] font-black uppercase text-amber-100/80">A COBRAR</div></button>
+                <button onClick={()=>{ if (userRole !== 'VENDAS') { setAlocarFilter('AMANHA'); setAlocarDriverStatus('SEM_MOT'); setVouchersTab('ALOCAR'); } }} className="bg-[#f5b800] text-[#3a2214] rounded-2xl py-2"><div className="text-sm font-black">{voucherHeaderStats.semMotAmanhaCount}</div><div className="text-[6.5px] font-black uppercase">S/ MOT. AMANHÃ</div></button>
               </div>
-              <div className="grid grid-cols-3 gap-1.5">
-                <button onClick={()=>{ setAlocarFilter('AMANHA'); setVouchersTab('ALOCAR'); }} className="py-2 px-1.5 rounded-full bg-black/25 text-white text-[9px] font-black truncate">🚘 Alocar Amanhã ({voucherHeaderStats.semMotAmanhaCount})</button>
-                <button onClick={()=>{ setFluxoMode('PAGAR'); setVouchersTab('FLUXO'); }} className="py-2 px-1.5 rounded-full bg-[#a63a3a] text-white text-[9px] font-black truncate">💸 Pagar Mot. ({voucherHeaderStats.pagarMotCount})</button>
-                <button onClick={()=>{ setFluxoMode('RECEBER'); setVouchersTab('FLUXO'); }} className="py-2 px-1.5 rounded-full bg-[#2e7d32] text-white text-[9px] font-black truncate">💰 Receber ({voucherHeaderStats.aCobrar})</button>
-              </div>
-              <button onClick={()=>{ setVouchersTab('CLIENTES'); setClientesSubTab('CLIENTES'); setClientesOnlyCredit(true); }} className="w-full py-2 px-3 rounded-2xl bg-amber-400/20 border border-amber-300/40 text-amber-100 flex items-center justify-between text-[10px] font-black">
-                <span>🎟️ CRÉDITO CLIENTES A HAVER (EM ABERTO)</span>
-                <span className="px-2 py-0.5 rounded-full bg-[#f5b800] text-[#3a2214]">{clientsWithAvailableCredit.length} cliente(s)</span>
-              </button>
+              {userRole === 'ADMIN' && (
+                <div className="grid grid-cols-3 gap-1.5">
+                  <button onClick={()=>{ setAlocarFilter('AMANHA'); setVouchersTab('ALOCAR'); }} className="py-2 px-1.5 rounded-full bg-black/25 text-white text-[9px] font-black truncate">🚘 Alocar Amanhã ({voucherHeaderStats.semMotAmanhaCount})</button>
+                  <button onClick={()=>{ setFluxoMode('PAGAR'); setVouchersTab('FLUXO'); }} className="py-2 px-1.5 rounded-full bg-[#a63a3a] text-white text-[9px] font-black truncate">💸 Pagar Mot. ({voucherHeaderStats.pagarMotCount})</button>
+                  <button onClick={()=>{ setFluxoMode('RECEBER'); setVouchersTab('FLUXO'); }} className="py-2 px-1.5 rounded-full bg-[#2e7d32] text-white text-[9px] font-black truncate">💰 Receber ({voucherHeaderStats.aCobrar})</button>
+                </div>
+              )}
+              {userRole === 'OPERACIONAL' && (
+                <button onClick={()=>{ setAlocarFilter('AMANHA'); setVouchersTab('ALOCAR'); }} className="w-full py-2 px-3 rounded-full bg-black/25 text-white text-[10px] font-black">🚘 Alocar Amanhã ({voucherHeaderStats.semMotAmanhaCount})</button>
+              )}
+              {userRole !== 'OPERACIONAL' && (
+                <button onClick={()=>{ setVouchersTab('CLIENTES'); setClientesSubTab('CLIENTES'); setClientesOnlyCredit(true); }} className="w-full py-2 px-3 rounded-2xl bg-amber-400/20 border border-amber-300/40 text-amber-100 flex items-center justify-between text-[10px] font-black">
+                  <span>🎟️ CRÉDITO CLIENTES A HAVER (EM ABERTO)</span>
+                  <span className="px-2 py-0.5 rounded-full bg-[#f5b800] text-[#3a2214]">{clientsWithAvailableCredit.length} cliente(s)</span>
+                </button>
+              )}
             </header>
           )}
 
@@ -1216,13 +1250,12 @@
                   <div className="flex items-center gap-1">
                     <button type="button" onClick={()=>setCrmDateFilter(crmDateFilter==='PROX7'?'TODAS':'PROX7')} className="px-2.5 py-1 rounded-full bg-[#e67e00] text-white text-[9px] font-black">🎯 Atacar 7d</button>
                     <button type="button" onClick={()=>{
-                      const targetLeads = leads.filter(l => (l.status || 'Aguardando') === 'Aguardando');
+                      const targetLeads = leads.filter(l => (l.status || 'Aguardando') === 'Aguardando').sort((a,b) => String(a.dataIda||a.dataCriacao||'9999-12-31').localeCompare(String(b.dataIda||b.dataCriacao||'9999-12-31')));
                       const totalVal = targetLeads.reduce((a, l) => a + parseMoney(l.valorTotal), 0);
                       const lines = [
                         `🔔 *RADAR WHATSAPP — ORÇAMENTOS AGUARDANDO*`,
-                        ``,
                         `📊 *TOTAL:* ${targetLeads.length} lead(s) • *${formatBRL(totalVal)}*`,
-                        ...targetLeads.slice(0, 25).map((l, i) => `\n*${i + 1}. ${l.nomeCliente}*\n📅 ${formatShortDateBR(l.dataIda || l.dataCriacao)} • ${l.veiculo || 'Sedan'}\n💰 *Valor:* *${formatBRL(l.valorTotal)}*`)
+                        ...targetLeads.slice(0, 25).map((l, i) => `\n⏰ *${formatShortDateBR(l.dataIda || l.dataCriacao)}* • #${i + 1}\n👤 *Cliente:* ${l.nomeCliente} (${l.veiculo || 'Sedan'})\n💰 *Valor:* *${formatBRL(l.valorTotal)}*\n📍 ${simplifyLocationForGroup(l.origemIda || '')} ➔ ${simplifyLocationForGroup(l.destinoIda || '')}`)
                       ];
                       if (targetLeads.length === 0) { showToast('Nenhum orçamento aguardando no momento.', 'error'); return; }
                       openWhatsApp(reportPhone, lines.join('\n'));
@@ -1343,9 +1376,20 @@
               </div>
               <div className="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-2.5">
                 <div className="text-[11px] font-black text-slate-900 uppercase">🔒 ALTERAR PIN DE ACESSO (4 DÍGITOS)</div>
+                <div className="text-[9px] font-bold text-slate-500 uppercase">👑 Admin (Acesso Total)</div>
                 <div className="flex gap-2">
                   <input type="text" maxLength={4} placeholder={`Atual: ${systemPin}`} value={newPinInput} onChange={e=>setNewPinInput(e.target.value.replace(/\D/g,'').slice(0,4))} className="flex-1 bg-slate-50 border rounded-full px-4 py-2.5 text-xs font-black" />
-                  <button type="button" onClick={()=>{ if(newPinInput.length!==4){ showToast('O PIN deve ter 4 dígitos.','error'); return; } setSystemPin(newPinInput); setNewPinInput(''); showToast('Novo PIN salvo!'); }} className="px-5 py-2.5 rounded-full bg-[#0f172a] text-white text-xs font-black">Salvar PIN</button>
+                  <button type="button" onClick={()=>{ if(newPinInput.length!==4){ showToast('O PIN deve ter 4 dígitos.','error'); return; } setSystemPin(newPinInput); setNewPinInput(''); showToast('PIN Admin salvo!'); }} className="px-5 py-2.5 rounded-full bg-[#0f172a] text-white text-xs font-black">Salvar</button>
+                </div>
+                <div className="text-[9px] font-bold text-slate-500 uppercase pt-1">💬 Vendas / Atendimento (Sem CFO, Alocar e Fluxo)</div>
+                <div className="flex gap-2">
+                  <input type="text" maxLength={4} placeholder={`Atual: ${salesPin}`} value={newSalesPinInput} onChange={e=>setNewSalesPinInput(e.target.value.replace(/\D/g,'').slice(0,4))} className="flex-1 bg-slate-50 border rounded-full px-4 py-2.5 text-xs font-black" />
+                  <button type="button" onClick={()=>{ if(newSalesPinInput.length!==4){ showToast('O PIN deve ter 4 dígitos.','error'); return; } setSalesPin(newSalesPinInput); setNewSalesPinInput(''); showToast('PIN Vendas salvo!'); }} className="px-5 py-2.5 rounded-full bg-[#0f5c47] text-white text-xs font-black">Salvar</button>
+                </div>
+                <div className="text-[9px] font-bold text-slate-500 uppercase pt-1">🚘 Operacional (Só Voucher, Alocar e Motoristas)</div>
+                <div className="flex gap-2">
+                  <input type="text" maxLength={4} placeholder={`Atual: ${opsPin}`} value={newOpsPinInput} onChange={e=>setNewOpsPinInput(e.target.value.replace(/\D/g,'').slice(0,4))} className="flex-1 bg-slate-50 border rounded-full px-4 py-2.5 text-xs font-black" />
+                  <button type="button" onClick={()=>{ if(newOpsPinInput.length!==4){ showToast('O PIN deve ter 4 dígitos.','error'); return; } setOpsPin(newOpsPinInput); setNewOpsPinInput(''); showToast('PIN Operacional salvo!'); }} className="px-5 py-2.5 rounded-full bg-[#5c3621] text-white text-xs font-black">Salvar</button>
                 </div>
               </div>
             </div>
@@ -1544,30 +1588,6 @@
                         <a href={buildGoogleCalendarUrl(activeVoucher)} target="_blank" rel="noopener noreferrer" className="w-full py-3 rounded-full bg-[#1a73e8] text-white font-black text-xs flex items-center justify-center">
                           📅 Lançar na Google Agenda
                         </a>
-                        {activeVoucher.tipoServico === 'IN' && (
-                          <button type="button" onClick={()=>{
-                            const codeVolta = generateReservaCode(reservas);
-                            setEditingReservaId(null);
-                            setReservaClienteSelecionadoId('');
-                            setReservaForm({
-                              ...activeVoucher,
-                              codigoReserva: codeVolta,
-                              tipoServico: 'OUT',
-                              origem: activeVoucher.destino || 'Hotel Gramado/Canela',
-                              destino: activeVoucher.origem || 'Aeroporto de Porto Alegre',
-                              horaEmbarque: subtractFourHoursFromTime(activeVoucher.horaEmbarque || '16:00'),
-                              vooCia: '',
-                              valorTotal: '0',
-                              valorSinal: '0',
-                              statusSaldoCliente: 'Pago',
-                              observacoes: `Retorno vinculado ao voucher #${activeVoucher.codigoReserva}`
-                            });
-                            setVouchersTab('DADOS');
-                            showToast(`Volta #${codeVolta} espelhada! Ajuste a data e salve.`);
-                          }} className="w-full py-2.5 rounded-full bg-amber-50 border border-amber-300 text-[#5c3621] font-black text-xs">
-                            🔄 Duplicar como Volta (OUT)
-                          </button>
-                        )}
                       </div>
                     </div>
                   );
@@ -1577,70 +1597,68 @@
           )}
 
           {activeModule === 'VOUCHERS' && vouchersTab === 'BANCO' && (
-            <div className="space-y-2.5">
-              <div className="bg-white rounded-3xl p-3.5 shadow-sm space-y-2">
-                <input type="text" placeholder="Buscar passageiro, código, local..." value={bancoSearch} onChange={e=>setBancoSearch(e.target.value)} className="w-full bg-slate-50 border rounded-full px-4 py-2 text-xs font-bold" />
-                <div className="grid grid-cols-3 gap-1.5">{['TODOS','PENDENTE','QUITADO'].map(st => <button key={st} onClick={()=>setBancoStatusFilter(st)} className={`py-2 rounded-full text-[10px] font-black ${bancoStatusFilter===st?'bg-[#5c3621] text-white':'bg-slate-100 text-slate-600'}`}>{st}</button>)}</div>
-              </div>
-              {filteredBanco.map(r => (
-                <div key={r.id} className="bg-white rounded-3xl p-3.5 shadow-sm space-y-1.5">
-                  <div className="flex justify-between text-[11px] font-black">
-                    <span className="text-[#5c3621]">#{r.codigoReserva} • {formatDateBR(r.dataServico)} {r.horaEmbarque}</span>
-                    <span className={r.statusSaldoCliente==='Pago'?'text-emerald-700':'text-amber-700'}>{r.statusSaldoCliente==='Pago'?'Quitado':'Pendente'}</span>
-                  </div>
-                  <div className="text-xs font-black">{r.nomePassageiro}</div>
-                  <div className="text-[11px] text-slate-500">{r.origem} ➔ {r.destino}</div>
-                  <div className="flex gap-1.5 pt-1">
-                    <button onClick={()=>{ setSelectedVoucherId(r.id); setVouchersTab('VOUCHER'); }} className="px-3 py-1 rounded-full bg-slate-100 text-[10px] font-black">Voucher</button>
-                    <button onClick={()=>{ setAlocarSelectedReservaId(r.id); setVouchersTab('ALOCAR'); }} className="px-3 py-1 rounded-full bg-amber-100 text-amber-900 text-[10px] font-black">Alocar</button>
-                  </div>
+            <div className="space-y-3">
+              <div className="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+                <div className="text-[11px] font-black text-[#5c3621] uppercase">🔍 BANCO DE VOUCHERS ({filteredBanco.length})</div>
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input type="text" placeholder="Buscar por passageiro, #código ou trajeto..." value={bancoSearch} onChange={e=>setBancoSearch(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-full pl-9 pr-3.5 py-2 text-xs font-bold" />
                 </div>
-              ))}
+                <div className="grid grid-cols-3 gap-1.5">
+                  {[{id:'TODOS',l:'Todos'},{id:'PENDENTE',l:'A Receber'},{id:'QUITADO',l:'Quitados'}].map(st => (
+                    <button key={st.id} type="button" onClick={()=>setBancoStatusFilter(st.id)} className={`py-1.5 rounded-full text-[10px] font-black ${bancoStatusFilter===st.id?'bg-[#5c3621] text-white':'bg-slate-100 text-slate-600'}`}>{st.l}</button>
+                  ))}
+                </div>
+              </div>
+              {filteredBanco.length === 0 ? (
+                <div className="bg-white rounded-3xl p-8 text-center text-xs font-bold text-slate-400">Nenhum voucher encontrado.</div>
+              ) : filteredBanco.map(r => {
+                const srv = SERVICE_LABELS[r.tipoServico] || SERVICE_LABELS.IN;
+                const saldoVal = Math.max(0, parseMoney(r.valorTotal) - parseMoney(r.valorSinal));
+                const isPaid = r.statusSaldoCliente === 'Pago' || saldoVal <= 0;
+                return (
+                  <button key={r.id} type="button" onClick={()=>{ setSelectedVoucherId(r.id); setVouchersTab('VOUCHER'); }} className="w-full text-left bg-white rounded-3xl p-3.5 shadow-sm border border-slate-100 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <div className="font-black text-xs truncate">{srv.emoji} #{r.codigoReserva} • {r.nomePassageiro}</div>
+                      <div className="text-[10px] text-slate-500 font-bold">{formatShortDateBR(r.dataServico)} às {r.horaEmbarque} • {simplifyLocationForGroup(r.origem)} ➔ {simplifyLocationForGroup(r.destino)}</div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <div className="text-xs font-black">{formatBRL(r.valorTotal)}</div>
+                      <div className={`text-[9px] font-black ${isPaid?'text-emerald-600':'text-rose-600'}`}>{isPaid?'Quitado':`Falta ${formatBRL(saldoVal)}`}</div>
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           )}
 
           {activeModule === 'VOUCHERS' && vouchersTab === 'ALOCAR' && (
             <div className="space-y-3">
               <div className="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-2.5">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-black text-[#5c3621] uppercase">1. SELECIONAR PASSAGEIRO</span>
-                  <span className="text-[10px] font-bold text-slate-400">{filteredAlocar.length} reserva(s)</span>
-                </div>
-                <div className="grid grid-cols-5 gap-1">
-                  {[{id:'TODAS',l:'Todas'},{id:'HOJE',l:'Hoje'},{id:'AMANHA',l:`Amanhã (${voucherHeaderStats.semMotAmanhaCount})`},{id:'PROX7',l:'Próx. 7d'},{id:'DE_ATE',l:'De/Até'}].map(f => (
-                    <button key={f.id} type="button" onClick={()=>{ setAlocarFilter(f.id); if(f.id!=='DE_ATE'){ setAlocarStartDate(''); setAlocarEndDate(''); } }} className={`py-1.5 rounded-full text-[9px] font-black ${alocarFilter===f.id?'bg-[#5c3621] text-white':'bg-slate-100 text-slate-600'}`}>{f.l}</button>
+                <div className="text-[11px] font-black text-[#5c3621] uppercase">1. FILTRAR &amp; RELATÓRIOS</div>
+                <div className="grid grid-cols-4 gap-1">
+                  {[{id:'HOJE',l:'Hoje'},{id:'AMANHA',l:'Amanhã'},{id:'PROX7',l:'Próx. 7d'},{id:'TODAS',l:'Todas'}].map(df => (
+                    <button key={df.id} type="button" onClick={() => setAlocarFilter(df.id)} className={`py-1.5 rounded-full text-[10px] font-black ${alocarFilter === df.id ? 'bg-[#5c3621] text-white' : 'bg-slate-100 text-slate-600'}`}>{df.l}</button>
                   ))}
                 </div>
-                {alocarFilter === 'DE_ATE' && (
-                  <div className="grid grid-cols-2 gap-2">
-                    <input type="date" value={alocarStartDate} onChange={e=>setAlocarStartDate(e.target.value)} className="bg-slate-50 border rounded-2xl px-3 py-2 text-xs font-bold" />
-                    <input type="date" value={alocarEndDate} onChange={e=>setAlocarEndDate(e.target.value)} className="bg-slate-50 border rounded-2xl px-3 py-2 text-xs font-bold" />
-                  </div>
-                )}
-                <div className="grid grid-cols-2 gap-1.5">
-                  <button type="button" onClick={()=>setAlocarDriverStatus(alocarDriverStatus==='SEM_MOT'?'TODOS':'SEM_MOT')} className={`py-2 rounded-full text-[10px] font-black border ${alocarDriverStatus==='SEM_MOT'?'bg-amber-100 border-amber-400 text-amber-950':'bg-white border-slate-200 text-slate-700'}`}>⏳ Só Sem Mot.</button>
-                  <button type="button" onClick={()=>setAlocarDriverStatus(alocarDriverStatus==='COM_MOT'?'TODOS':'COM_MOT')} className={`py-2 rounded-full text-[10px] font-black border ${alocarDriverStatus==='COM_MOT'?'bg-emerald-100 border-emerald-400 text-emerald-950':'bg-white border-slate-200 text-slate-700'}`}>✅ Alocados</button>
-                </div>
-                <select value={activeAlocar?.id||''} onChange={e=>setAlocarSelectedReservaId(e.target.value)} className="w-full bg-white border-2 border-slate-900 rounded-2xl px-3 py-2.5 text-xs font-black">
-                  {filteredAlocar.map(r => {
-                    const srv = SERVICE_LABELS[r.tipoServico] || SERVICE_LABELS.IN;
-                    const hasMot = (r.alocacoes || []).length > 0;
-                    return <option key={r.id} value={r.id}>{srv.emoji} {formatDateBR(r.dataServico)} {r.horaEmbarque} • {r.nomePassageiro} [{hasMot ? '✅' : '⏳'}]</option>;
-                  })}
+                <select value={activeAlocar?.id || ''} onChange={e => setAlocarSelectedReservaId(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-xs font-bold">
+                  {filteredAlocar.length === 0 ? <option value="">Nenhuma corrida no filtro</option> : filteredAlocar.map(r => (
+                    <option key={r.id} value={r.id}>{formatShortDateBR(r.dataServico)} {r.horaEmbarque} • #{r.codigoReserva} {r.nomePassageiro} ({(r.alocacoes||[]).length > 0 ? '✅' : '⚠️'})</option>
+                  ))}
                 </select>
                 <button type="button" onClick={()=>{
-                  if(!activeAlocar){ showToast('Selecione uma reserva.','error'); return; }
-                  const srv = SERVICE_LABELS[activeAlocar.tipoServico] || SERVICE_LABELS.IN;
-                  const msg = `🚘 *CORRIDA DISPONÍVEL — TRILHO & CHARME*\n\n📅 *Data:* ${formatDateBR(activeAlocar.dataServico)} às *${activeAlocar.horaEmbarque}*\n🏷️ *Serviço:* *${srv.label.toUpperCase()}*\n👥 *Qtd:* ${activeAlocar.pax} Pax • ${activeAlocar.malas} Malas\n\n📍 *Saída:* ${simplifyLocationForGroup(activeAlocar.origem)}\n🏁 *Destino:* ${simplifyLocationForGroup(activeAlocar.destino)}\n\n🚗 *Veículo:* ${activeAlocar.veiculoSolicitado||'Sedan'}`;
-                  openWhatsApp('', msg);
-                }} className="w-full py-3 rounded-full bg-[#e67e00] text-white font-black text-xs">📢 Ofertar Corrida nos Grupos (WhatsApp)</button>
-                <button type="button" onClick={()=>{
-                  const list = reservas.filter(r=>r.dataServico===amanhaISO);
+                  const list = [...reservas.filter(r=>r.dataServico===amanhaISO)].sort((a,b)=>String(a.horaEmbarque||'23:59').localeCompare(String(b.horaEmbarque||'23:59')));
+                  if (list.length === 0) { showToast('Nenhuma corrida agendada para amanhã.', 'error'); return; }
                   const txt = [
                     `📅 *ESCALA DE AMANHÃ — ${formatDateBR(amanhaISO)}*`,
-                    ``,
                     `📊 *TOTAL:* ${list.length} corrida(s)`,
-                    ...list.map((r,i)=>`\n*${i+1}. ${r.nomePassageiro}*\n⏰ *${r.horaEmbarque}* • #${r.codigoReserva}\n📍 ${r.origem} ➔ ${r.destino}`)
+                    ...list.map(r => {
+                      const alocs = r.alocacoes || [];
+                      const motStr = alocs.length > 0
+                        ? alocs.map(a => `🚘 *${a.motoristaNome}* • ${a.veiculo || r.veiculoSolicitado || 'Sedan'}${a.placa ? ` (${a.placa})` : ''}`).join('\n')
+                        : `⚠️ *SEM MOTORISTA ALOCADO*`;
+                      return `\n⏰ *${r.horaEmbarque}* • #${r.codigoReserva}\n👤 *Cliente:* ${r.nomePassageiro} (${r.pax} Pax)\n${motStr}\n📍 ${simplifyLocationForGroup(r.origem)} ➔ ${simplifyLocationForGroup(r.destino)}`;
+                    })
                   ].join('\n');
                   openWhatsApp(reportPhone, txt);
                 }} className="w-full py-3 rounded-full bg-[#0f5c47] text-white font-black text-xs">💬 Escala de Amanhã p/ Meu Whats ({voucherHeaderStats.semMotAmanhaCount})</button>
@@ -1649,9 +1667,15 @@
                     `📋 *RELATÓRIO GERAL 3 DIAS — TRILHO & CHARME*`,
                     ...[0,1,2].map(off=>{
                       const d=getOffsetISO(off);
-                      const l=reservas.filter(r=>r.dataServico===d);
-                      const itens = l.length ? l.map((r,i)=>`${i+1}. *${r.horaEmbarque}* • ${r.nomePassageiro}\n#${r.codigoReserva} • ${simplifyLocationForGroup(r.origem)} ➔ ${simplifyLocationForGroup(r.destino)}`).join('\n\n') : `_Nenhuma corrida agendada_`;
-                      return `\n📅 *${formatDateBR(d)}* (${l.length} corrida(s))\n${itens}`;
+                      const l=[...reservas.filter(r=>r.dataServico===d)].sort((a,b)=>String(a.horaEmbarque||'23:59').localeCompare(String(b.horaEmbarque||'23:59')));
+                      const itens = l.length ? l.map(r => {
+                        const alocs = r.alocacoes || [];
+                        const motStr = alocs.length > 0
+                          ? alocs.map(a => `🚘 *${a.motoristaNome}* • ${a.veiculo || r.veiculoSolicitado || 'Sedan'}${a.placa ? ` (${a.placa})` : ''}`).join('\n')
+                          : `⚠️ *SEM MOTORISTA ALOCADO*`;
+                        return `\n⏰ *${r.horaEmbarque}* • #${r.codigoReserva}\n👤 *Cliente:* ${r.nomePassageiro} (${r.pax} Pax)\n${motStr}\n📍 ${simplifyLocationForGroup(r.origem)} ➔ ${simplifyLocationForGroup(r.destino)}`;
+                      }).join('\n') : `\n_Nenhuma corrida agendada_`;
+                      return `\n──────────\n📅 *${formatDateBR(d)}* (${l.length} corrida(s))${itens}`;
                     })
                   ].join('\n');
                   openWhatsApp(reportPhone, txt);
@@ -1775,12 +1799,15 @@
                     <span className="text-base font-black text-[#0f5c47]">{formatBRL(receberList.reduce((a,r)=>a+Math.max(0,parseMoney(r.valorTotal)-parseMoney(r.valorSinal)),0))}</span>
                   </div>
                   <button type="button" onClick={()=>{
-                    const totalRec = receberList.reduce((a,r)=>a+Math.max(0,parseMoney(r.valorTotal)-parseMoney(r.valorSinal)),0);
+                    const ordered = [...receberList].sort((a,b)=>`${a.dataServico||'9999-12-31'} ${a.horaEmbarque||'23:59'}`.localeCompare(`${b.dataServico||'9999-12-31'} ${b.horaEmbarque||'23:59'}`));
+                    const totalRec = ordered.reduce((a,r)=>a+Math.max(0,parseMoney(r.valorTotal)-parseMoney(r.valorSinal)),0);
                     const lines = [
                       `💰 *RESUMO A RECEBER — TRILHO & CHARME*`,
-                      ``,
-                      `📊 *TOTAL:* *${formatBRL(totalRec)}* (${receberList.length} reserva(s))`,
-                      ...receberList.map((r,i)=>`\n*${i+1}. ${r.nomePassageiro}*\n📅 ${formatDateBR(r.dataServico)} • #${r.codigoReserva}\n💵 *A RECEBER:* *${formatBRL(Math.max(0,parseMoney(r.valorTotal)-parseMoney(r.valorSinal)))}*`)
+                      `📊 *TOTAL:* *${formatBRL(totalRec)}* (${ordered.length} reserva(s))`,
+                      ...ordered.map(r => {
+                        const saldo = Math.max(0, parseMoney(r.valorTotal) - parseMoney(r.valorSinal));
+                        return `\n⏰ *${formatShortDateBR(r.dataServico)} às ${r.horaEmbarque}* • #${r.codigoReserva}\n👤 *Cliente:* ${r.nomePassageiro}\n💵 *A RECEBER:* *${formatBRL(saldo)}*\n📍 ${simplifyLocationForGroup(r.origem)} ➔ ${simplifyLocationForGroup(r.destino)}`;
+                      })
                     ];
                     openWhatsApp(reportPhone, lines.join('\n'));
                   }} className="w-full py-3 rounded-full bg-[#0f5c47] text-white font-black text-xs">💰 Enviar Resumo a Receber p/ Meu Whats</button>
@@ -1831,11 +1858,13 @@
 
           {activeModule === 'VOUCHERS' && vouchersTab === 'CLIENTES' && (
             <div className="space-y-3">
-              <div className="bg-white rounded-full p-1 shadow-sm grid grid-cols-2 gap-1">
-                <button onClick={() => setClientesSubTab('MOTORISTAS')} className={`py-2.5 rounded-full text-xs font-black ${clientesSubTab === 'MOTORISTAS' ? 'bg-[#5c3621] text-white' : 'text-slate-600'}`}>Motoristas ({drivers.length})</button>
-                <button onClick={() => setClientesSubTab('CLIENTES')} className={`py-2.5 rounded-full text-xs font-black ${clientesSubTab === 'CLIENTES' ? 'bg-[#5c3621] text-white' : 'text-slate-600'}`}>Clientes ({clients.length})</button>
-              </div>
-              {clientesSubTab==='MOTORISTAS' ? (<>
+              {userRole === 'ADMIN' && (
+                <div className="bg-white rounded-full p-1 shadow-sm grid grid-cols-2 gap-1">
+                  <button onClick={() => setClientesSubTab('MOTORISTAS')} className={`py-2.5 rounded-full text-xs font-black ${clientesSubTab === 'MOTORISTAS' ? 'bg-[#5c3621] text-white' : 'text-slate-600'}`}>Motoristas ({drivers.length})</button>
+                  <button onClick={() => setClientesSubTab('CLIENTES')} className={`py-2.5 rounded-full text-xs font-black ${clientesSubTab === 'CLIENTES' ? 'bg-[#5c3621] text-white' : 'text-slate-600'}`}>Clientes ({clients.length})</button>
+                </div>
+              )}
+              {(userRole === 'OPERACIONAL' || (userRole === 'ADMIN' && clientesSubTab==='MOTORISTAS')) ? (<>
                 <div className="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-2.5">
                   <input type="text" placeholder="Nome do Motorista *" value={driverForm.nome} onChange={e=>setDriverForm({...driverForm,nome:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3.5 py-2.5 text-xs font-bold" />
                   <div className="grid grid-cols-2 gap-2">
@@ -2030,100 +2059,206 @@
                   openWhatsApp(reportPhone, msg);
                 }} className="w-full py-2.5 rounded-full bg-[#0f5c47] text-white font-black text-[10px]">📄 Relatório p/ Contador (WhatsApp)</button>
               </div>
+
+              <div className="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-2">
+                <div className="text-[10px] font-black text-[#c27816] uppercase">📲 RELATÓRIOS FINANCEIROS CFO (WHATSAPP)</div>
+                <button type="button" onClick={() => {
+                  const periodoLbl = cfoPeriodFilter === 'TODOS' ? 'TODOS OS PERÍODOS' : cfoPeriodFilter;
+                  const topEnt = entradasPorCat.slice(0, 3).map(it => `• ${it.categoria}: *${formatBRL(it.total)}*`).join('\n') || '• Sem entradas';
+                  const topSai = saidasPorCat.slice(0, 3).map(it => `• ${it.categoria}: *${formatBRL(it.total)}*`).join('\n') || '• Sem saídas';
+                  const msg = [
+                    `📊 *RELATÓRIO EXECUTIVO CFO — ${periodoLbl}*`,
+                    ``,
+                    `💰 *Entradas:* *${formatBRL(totalEntradas)}* (${entradasTxs.length} lanç.)`,
+                    `💸 *Saídas:* *${formatBRL(totalSaidas)}* (${saidasTxs.length} lanç.)`,
+                    `📈 *Saldo Líquido:* *${formatBRL(saldoLiquido)}* (Margem ${margemPct}%)`,
+                    ``,
+                    `⏳ *A Receber:* *${formatBRL(aReceberFuturo)}*`,
+                    `🧾 *A Pagar Mot.:* *${formatBRL(aPagarMotFuturo)}*`,
+                    `🔮 *Caixa Projetado:* *${formatBRL(caixaProjetado)}*`,
+                    ``,
+                    `🚘 *Próprias:* ${propriasQtd} (${formatBRL(propriasValor)}) | *Terc.:* ${tercQtd} (${formatBRL(tercValor)})`,
+                    ``,
+                    `🟢 *TOP 3 RECEITAS:*\n${topEnt}`,
+                    ``,
+                    `🔴 *TOP 3 DESPESAS:*\n${topSai}`
+                  ].join('\n');
+                  openWhatsApp(reportPhone, msg);
+                }} className="w-full py-2.5 rounded-full bg-[#c27816] text-white font-black text-[10px]">📊 Relatório Executivo do Período</button>
+                <div className="grid grid-cols-2 gap-1.5">
+                  <button type="button" onClick={() => {
+                    const last7ISO = getOffsetISO(-7);
+                    const tx7 = transactions.filter(t => String(t.data || '') >= last7ISO && String(t.data || '') <= todayISO);
+                    const ent7 = tx7.filter(t => t.tipo !== 'SAIDA').reduce((a,t)=>a+parseMoney(t.valor),0);
+                    const sai7 = tx7.filter(t => t.tipo === 'SAIDA').reduce((a,t)=>a+parseMoney(t.valor),0);
+                    const msg = [
+                      `📅 *FECHAMENTO RÁPIDO (7 DIAS) — TRILHO & CHARME*`,
+                      `🗓️ ${formatShortDateBR(last7ISO)} a ${formatShortDateBR(todayISO)}`,
+                      ``,
+                      `💰 *Entradas:* *${formatBRL(ent7)}*`,
+                      `💸 *Saídas:* *${formatBRL(sai7)}*`,
+                      `📈 *Saldo:* *${formatBRL(ent7 - sai7)}*`,
+                      `🧾 *Lançamentos:* ${tx7.length}`
+                    ].join('\n');
+                    openWhatsApp(reportPhone, msg);
+                  }} className="py-2.5 rounded-full bg-[#0f172a] text-white font-black text-[9px]">📅 Fechamento 7 Dias</button>
+                  <button type="button" onClick={() => {
+                    const recPend = [...reservas].filter(r => r.statusSaldoCliente !== 'Pago').sort((a,b)=>`${a.dataServico||'9999-12-31'} ${a.horaEmbarque||'23:59'}`.localeCompare(`${b.dataServico||'9999-12-31'} ${b.horaEmbarque||'23:59'}`));
+                    const pagPend = [];
+                    reservas.forEach(r => (r.alocacoes||[]).forEach(a => { if (a.statusPagamento !== 'Pago') pagPend.push({ r, a }); }));
+                    pagPend.sort((x,y)=>`${x.r.dataServico||'9999-12-31'} ${x.r.horaEmbarque||'23:59'}`.localeCompare(`${y.r.dataServico||'9999-12-31'} ${y.r.horaEmbarque||'23:59'}`));
+                    const lines = [
+                      `💸 *PENDÊNCIAS CFO — A RECEBER & A PAGAR*`,
+                      ``,
+                      `🟢 *A RECEBER (${recPend.length}):* *${formatBRL(aReceberFuturo)}*`,
+                      ...recPend.slice(0, 12).map(r => `• ${formatShortDateBR(r.dataServico)} #${r.codigoReserva} ${r.nomePassageiro}: *${formatBRL(Math.max(0,parseMoney(r.valorTotal)-parseMoney(r.valorSinal)))}*`),
+                      ``,
+                      `🔴 *A PAGAR MOTORISTAS (${pagPend.length}):* *${formatBRL(aPagarMotFuturo)}*`,
+                      ...pagPend.slice(0, 12).map(({r,a}) => `• ${formatShortDateBR(r.dataServico)} ${a.motoristaNome} (#${r.codigoReserva}): *${formatBRL(Math.max(0,parseMoney(a.valorRepasse)-parseMoney(a.valorPago)))}*`)
+                    ];
+                    openWhatsApp(reportPhone, lines.join('\n'));
+                  }} className="py-2.5 rounded-full bg-rose-600 text-white font-black text-[9px]">💸 Pendências Rec/Pag</button>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {activeModule === 'CFO' && cfoTab === 'DRE' && (
+            <div className="space-y-3">
+              <div className="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+                <div className="text-[11px] font-black text-[#c27816] uppercase">📊 DRE SIMPLIFICADO — {cfoPeriodFilter === 'TODOS' ? 'TODOS OS PERÍODOS' : cfoPeriodFilter}</div>
+                <div className="space-y-1.5 text-xs font-bold">
+                  <div className="flex justify-between py-1.5 border-b border-slate-100"><span>(+) Receita Bruta (Entradas)</span><span className="text-emerald-600 font-black">{formatBRL(totalEntradas)}</span></div>
+                  <div className="flex justify-between py-1.5 border-b border-slate-100"><span>(-) Custos &amp; Despesas (Saídas)</span><span className="text-rose-600 font-black">{formatBRL(totalSaidas)}</span></div>
+                  <div className="flex justify-between py-2 text-sm font-black"><span>(=) Resultado Líquido</span><span className={saldoLiquido >= 0 ? 'text-emerald-700' : 'text-rose-600'}>{formatBRL(saldoLiquido)}</span></div>
+                  <div className="flex justify-between text-[11px] text-slate-500"><span>Margem Líquida</span><span className="font-black text-slate-800">{margemPct}%</span></div>
+                </div>
+              </div>
+              <div className="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-2">
+                <div className="text-[10px] font-black text-emerald-700 uppercase">RECEITAS POR CATEGORIA</div>
+                {entradasPorCat.length === 0 ? <div className="text-xs text-slate-400">Sem entradas no período.</div> : entradasPorCat.map(it => (
+                  <div key={it.categoria} className="flex justify-between text-xs font-bold"><span>{it.categoria}</span><span className="text-emerald-600 font-black">{formatBRL(it.total)}</span></div>
+                ))}
+              </div>
+              <div className="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-2">
+                <div className="text-[10px] font-black text-rose-600 uppercase">DESPESAS POR CATEGORIA</div>
+                {saidasPorCat.length === 0 ? <div className="text-xs text-slate-400">Sem saídas no período.</div> : saidasPorCat.map(it => (
+                  <div key={it.categoria} className="flex justify-between text-xs font-bold"><span>{it.categoria}</span><span className="text-rose-600 font-black">{formatBRL(it.total)}</span></div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {activeModule === 'CFO' && cfoTab === 'MIX' && (
+            <div className="space-y-3">
+              <div className="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+                <div className="text-[11px] font-black text-emerald-700 uppercase">🟢 MIX DE RECEITAS</div>
+                {entradasPorCat.length === 0 ? <div className="text-xs text-slate-400">Sem entradas no período.</div> : entradasPorCat.map(it => {
+                  const pct = totalEntradas > 0 ? (it.total / totalEntradas) * 100 : 0;
+                  return (
+                    <div key={it.categoria} className="space-y-1">
+                      <div className="flex justify-between text-xs font-bold"><span>{it.categoria}</span><span className="font-black text-emerald-700">{formatBRL(it.total)} ({pct.toFixed(1)}%)</span></div>
+                      <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden"><div className="h-full bg-emerald-500" style={{width:`${Math.min(100, pct)}%`}} /></div>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+                <div className="text-[11px] font-black text-rose-600 uppercase">🔴 MIX DE DESPESAS</div>
+                {saidasPorCat.length === 0 ? <div className="text-xs text-slate-400">Sem saídas no período.</div> : saidasPorCat.map(it => {
+                  const pct = totalSaidas > 0 ? (it.total / totalSaidas) * 100 : 0;
+                  return (
+                    <div key={it.categoria} className="space-y-1">
+                      <div className="flex justify-between text-xs font-bold"><span>{it.categoria}</span><span className="font-black text-rose-600">{formatBRL(it.total)} ({pct.toFixed(1)}%)</span></div>
+                      <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden"><div className="h-full bg-rose-500" style={{width:`${Math.min(100, pct)}%`}} /></div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {activeModule === 'CFO' && cfoTab === 'EXTRATO' && (
+            <div className="space-y-3">
+              <div className="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-black text-[#c27816] uppercase">🧾 EXTRATO ({sortedExtrato.length})</span>
+                  <button type="button" onClick={handleExportCsvContador} className="px-3 py-1 rounded-full bg-[#0f5c47] text-white text-[9px] font-black">⬇️ CSV Contador</button>
+                </div>
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input type="text" placeholder="Buscar descrição ou categoria..." value={extratoSearch} onChange={e=>setExtratoSearch(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-full pl-9 pr-3.5 py-2 text-xs font-bold" />
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {[{id:'TODOS',l:'Todos'},{id:'ENTRADA',l:'Entradas'},{id:'SAIDA',l:'Saídas'}].map(ft => (
+                    <button key={ft.id} type="button" onClick={()=>setExtratoTypeFilter(ft.id)} className={`py-1.5 rounded-full text-[10px] font-black ${extratoTypeFilter===ft.id?'bg-[#c27816] text-white':'bg-slate-100 text-slate-600'}`}>{ft.l}</button>
+                  ))}
+                </div>
+              </div>
+              {sortedExtrato.length === 0 ? (
+                <div className="bg-white rounded-3xl p-8 text-center text-xs font-bold text-slate-400">Nenhum lançamento encontrado.</div>
+              ) : sortedExtrato.map(t => (
+                <div key={t.id} className="bg-white rounded-3xl px-3.5 py-2.5 shadow-sm flex items-center justify-between gap-2 text-xs">
+                  <div className="min-w-0">
+                    <div className="font-black truncate">{t.descricao || t.categoria}</div>
+                    <div className="text-[10px] text-slate-400 font-bold">{formatShortDateBR(t.data)} • {t.categoria}{t.comNotaFiscal?' • NF':''}{t.pagoPorSocios?' • Sócios':''}</div>
+                  </div>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <span className={`font-black ${t.tipo==='SAIDA'?'text-rose-600':'text-emerald-600'}`}>{t.tipo==='SAIDA'?'-':'+'}{formatBRL(t.valor)}</span>
+                    <button type="button" onClick={()=>askConfirm({ title:'Excluir Lançamento', message:`Excluir "${t.descricao||t.categoria}" (${formatBRL(t.valor)})?`, confirmLabel:'Sim, excluir', onConfirm:()=>{ setTransactions(prev=>prev.filter(x=>x.id!==t.id)); showToast('Lançamento excluído!'); } })} className="w-7 h-7 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center"><Trash2 className="w-3.5 h-3.5" /></button>
+                  </div>
+                </div>
+              ))}
             </div>
           )}
 
           {activeModule === 'CFO' && cfoTab === 'LANCAR' && (
-            <div className="bg-white rounded-3xl p-4 shadow-sm space-y-2.5">
-              <div className="text-[11px] font-black text-slate-900 uppercase">＋ NOVO LANÇAMENTO FINANCEIRO</div>
-              <div className="grid grid-cols-2 gap-2">
-                <button type="button" onClick={()=>setCfoForm({...cfoForm, tipo:'ENTRADA', categoria:CFO_CATEGORIES_ENTRADA[0]})} className={`py-2 rounded-full text-xs font-black ${cfoForm.tipo==='ENTRADA'?'bg-[#0f5c47] text-white':'bg-slate-100'}`}>+ Entrada</button>
-                <button type="button" onClick={()=>setCfoForm({...cfoForm, tipo:'SAIDA', categoria:CFO_CATEGORIES_SAIDA[0]})} className={`py-2 rounded-full text-xs font-black ${cfoForm.tipo==='SAIDA'?'bg-rose-600 text-white':'bg-slate-100'}`}>- Saída</button>
+            <div className="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-3">
+              <div className="text-[11px] font-black text-[#c27816] uppercase">➕ NOVO LANÇAMENTO NO CAIXA</div>
+              <div className="grid grid-cols-2 gap-1.5">
+                <button type="button" onClick={()=>setCfoForm({...cfoForm, tipo:'ENTRADA', categoria:CFO_CATEGORIES_ENTRADA[0]})} className={`py-2.5 rounded-full text-xs font-black ${cfoForm.tipo==='ENTRADA'?'bg-emerald-600 text-white':'bg-slate-100 text-slate-600'}`}>🟢 Entrada</button>
+                <button type="button" onClick={()=>setCfoForm({...cfoForm, tipo:'SAIDA', categoria:CFO_CATEGORIES_SAIDA[0]})} className={`py-2.5 rounded-full text-xs font-black ${cfoForm.tipo==='SAIDA'?'bg-rose-600 text-white':'bg-slate-100 text-slate-600'}`}>🔴 Saída</button>
               </div>
               <div className="grid grid-cols-2 gap-2">
-                <input type="date" value={cfoForm.data} onChange={e=>setCfoForm({...cfoForm,data:e.target.value})} className="bg-slate-50 border rounded-2xl px-3 py-2 text-xs font-bold" />
-                <input type="text" inputMode="decimal" placeholder="Valor (R$)" value={cfoForm.valor} onChange={e=>setCfoForm({...cfoForm,valor:e.target.value})} className="bg-slate-50 border rounded-2xl px-3 py-2 text-xs font-bold" />
+                <div><label className="block text-[9px] font-black text-slate-400 uppercase mb-1">DATA</label><input type="date" value={cfoForm.data} onChange={e=>setCfoForm({...cfoForm,data:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3 py-2.5 text-xs font-bold" /></div>
+                <div><label className="block text-[9px] font-black text-slate-400 uppercase mb-1">VALOR (R$)</label><input type="text" inputMode="decimal" placeholder="0,00" value={cfoForm.valor} onChange={e=>setCfoForm({...cfoForm,valor:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3 py-2.5 text-xs font-black" /></div>
               </div>
-              <select value={cfoForm.categoria} onChange={e=>setCfoForm({...cfoForm,categoria:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3 py-2 text-xs font-bold">
-                {(cfoForm.tipo==='ENTRADA'?CFO_CATEGORIES_ENTRADA:CFO_CATEGORIES_SAIDA).map(c=><option key={c} value={c}>{c}</option>)}
-              </select>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block text-[8px] font-black text-slate-400 uppercase mb-1">FORMA DE PAGAMENTO</label>
-                  <select value={cfoForm.formaPagamento||'PIX'} onChange={e=>setCfoForm({...cfoForm,formaPagamento:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3 py-2 text-xs font-bold">
-                    <option value="PIX">PIX</option>
-                    <option value="Cartão">Cartão</option>
-                    <option value="Dinheiro">Dinheiro</option>
-                    <option value="Link">Link</option>
-                  </select>
-                </div>
-                {cfoForm.tipo === 'ENTRADA' && cfoForm.formaPagamento === 'Cartão' && (
-                  <div>
-                    <label className="block text-[8px] font-black text-slate-400 uppercase mb-1">TAXA MAQUININHA (R$)</label>
-                    <input type="text" inputMode="decimal" placeholder="Ex: 12,50" value={cfoForm.taxaMaquininha||''} onChange={e=>setCfoForm({...cfoForm,taxaMaquininha:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3 py-2 text-xs font-bold" />
-                  </div>
-                )}
+              <div>
+                <label className="block text-[9px] font-black text-slate-400 uppercase mb-1">CATEGORIA</label>
+                <select value={cfoForm.categoria} onChange={e=>setCfoForm({...cfoForm,categoria:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3 py-2.5 text-xs font-bold">
+                  {(cfoForm.tipo==='ENTRADA'?CFO_CATEGORIES_ENTRADA:CFO_CATEGORIES_SAIDA).map(cat=><option key={cat} value={cat}>{cat}</option>)}
+                </select>
               </div>
-              <input type="text" placeholder="Descrição *" value={cfoForm.descricao} onChange={e=>setCfoForm({...cfoForm,descricao:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3 py-2 text-xs font-bold" />
-              <div className="flex items-center gap-3 px-1">
-                <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700"><input type="checkbox" checked={Boolean(cfoForm.comNotaFiscal)} onChange={e=>setCfoForm({...cfoForm,comNotaFiscal:e.target.checked})} className="w-4 h-4 rounded" /><span>Com Nota Fiscal</span></label>
-                <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700"><input type="checkbox" checked={Boolean(cfoForm.pagoPorSocios)} onChange={e=>setCfoForm({...cfoForm,pagoPorSocios:e.target.checked})} className="w-4 h-4 rounded" /><span>Pago por Sócios</span></label>
+              <div>
+                <label className="block text-[9px] font-black text-slate-400 uppercase mb-1">DESCRIÇÃO</label>
+                <input type="text" placeholder="Ex: Combustível Onix / Sinal Cliente" value={cfoForm.descricao} onChange={e=>setCfoForm({...cfoForm,descricao:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3.5 py-2.5 text-xs font-bold" />
               </div>
-              <button onClick={()=>{
-                const val = parseMoney(cfoForm.valor); if(val<=0||!cfoForm.descricao.trim()){ showToast('Preencha valor e descrição.','error'); return; }
-                const taxa = (cfoForm.tipo==='ENTRADA' && cfoForm.formaPagamento==='Cartão') ? parseMoney(cfoForm.taxaMaquininha) : 0;
-                const newTxs = [{id:`tx-${Date.now()}`,...cfoForm,valor:val,descricao:`${cfoForm.descricao.trim()} (${cfoForm.formaPagamento||'PIX'})`}];
-                if (taxa > 0) {
-                  newTxs.push({ id:`tx-taxa-${Date.now()+1}`, tipo:'SAIDA', data:cfoForm.data, categoria:'Taxas de Cartão / Maquininha', descricao:`Taxa Maquininha - ${cfoForm.descricao.trim()}`, valor:taxa, comNotaFiscal:false, pagoPorSocios:false });
-                }
-                setTransactions(prev=>[...newTxs, ...prev]);
-                setCfoForm({...cfoForm,valor:'',descricao:'',comNotaFiscal:false,pagoPorSocios:false,taxaMaquininha:''});
-                setCfoTab('PAINEL');
-                showToast(taxa > 0 ? 'Lançamento e taxa da maquininha salvos!' : 'Lançamento salvo!');
-              }} className="w-full py-3 rounded-full bg-[#c27816] text-white font-black text-xs">SALVAR LANÇAMENTO</button>
+              <div className="flex flex-wrap gap-3 text-xs font-bold text-slate-700">
+                <label className="flex items-center gap-1.5"><input type="checkbox" checked={Boolean(cfoForm.comNotaFiscal)} onChange={e=>setCfoForm({...cfoForm,comNotaFiscal:e.target.checked})} className="w-4 h-4 rounded" />Com Nota Fiscal</label>
+                <label className="flex items-center gap-1.5"><input type="checkbox" checked={Boolean(cfoForm.pagoPorSocios)} onChange={e=>setCfoForm({...cfoForm,pagoPorSocios:e.target.checked})} className="w-4 h-4 rounded" />Pago por Sócios</label>
+              </div>
+              <button type="button" onClick={()=>{
+                const val = parseMoney(cfoForm.valor);
+                if (val <= 0) { showToast('Informe um valor válido.', 'error'); return; }
+                const tx = { id:`tx-${Date.now()}`, tipo:cfoForm.tipo, data:cfoForm.data||getTodayISO(), categoria:cfoForm.categoria, descricao:cfoForm.descricao.trim()||cfoForm.categoria, valor:val, comNotaFiscal:Boolean(cfoForm.comNotaFiscal), pagoPorSocios:Boolean(cfoForm.pagoPorSocios) };
+                setTransactions(prev=>[tx,...prev]);
+                setCfoForm({...cfoForm, valor:'', descricao:'', comNotaFiscal:false, pagoPorSocios:false});
+                showToast('Lançamento salvo no CFO!');
+              }} className="w-full py-3.5 rounded-full bg-[#c27816] text-white font-black text-xs shadow-sm">💾 Salvar Lançamento</button>
             </div>
           )}
 
           {activeModule === 'CFO' && cfoTab === 'JSON' && (
-            <div className="bg-white rounded-3xl p-4 shadow-sm space-y-2.5">
-              <div className="text-[11px] font-black text-slate-900 uppercase">EXPORTAR / IMPORTAR LANÇAMENTOS JSON</div>
-              <button onClick={handleDownloadJsonBackup} className="w-full py-3.5 rounded-full bg-[#0f172a] text-white font-black text-xs">Baixar JSON Financeiro ({transactions.length})</button>
-              <button onClick={handleExportCsvContador} className="w-full py-3.5 rounded-full bg-[#0f5c47] text-white font-black text-xs">📥 Exportar Planilha Excel (.CSV) Contador</button>
-              <button onClick={()=>askConfirm({ title:'Limpar Lançamentos Duplicados', message:'Remover lançamentos exatamente duplicados (mesma data, descrição e valor)?', confirmLabel:'Sim, limpar', onConfirm:()=>{ const seen=new Set(), unique=[]; transactions.forEach(t=>{ const sig=`${t.data}|${t.tipo}|${String(t.descricao||'').trim().toLowerCase()}|${parseMoney(t.valor)}`; if(!seen.has(sig)){ seen.add(sig); unique.push(t); } }); const rem=transactions.length-unique.length; setTransactions(unique); showToast(`${rem} duplicado(s) removido(s)!`); } })} className="w-full py-3 rounded-full bg-rose-50 border border-rose-200 text-rose-600 font-black text-xs">Limpar Lançamentos Duplicados no Caixa</button>
-              <label className="w-full py-3 rounded-full border-2 border-dashed border-amber-400 text-[#854d0e] font-black text-xs flex items-center justify-center gap-2 cursor-pointer">
+            <div className="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+              <div className="text-[11px] font-black text-slate-900 uppercase">☁️ BACKUP JSON &amp; EXPORTAÇÃO CSV</div>
+              <button type="button" onClick={handleDownloadJsonBackup} className="w-full py-3.5 rounded-full bg-[#0f172a] text-white font-black text-xs">⬇️ Baixar Backup Completo JSON</button>
+              <button type="button" onClick={handleExportCsvContador} className="w-full py-3 rounded-full bg-[#0f5c47] text-white font-black text-xs">📄 Exportar Planilha CSV (Contador)</button>
+              <label className="w-full py-3 rounded-full border-2 border-dashed border-amber-400 text-[#c27816] font-black text-xs flex items-center justify-center gap-2 cursor-pointer">
                 <Upload className="w-4 h-4" /> Escolher Arquivo .JSON do Backup
                 <input type="file" accept=".json,application/json" className="hidden" onChange={e=>{ const f=e.target.files?.[0]; if(!f)return; const r=new FileReader(); r.onload=ev=>applyJsonBackupString(ev.target.result); r.readAsText(f); e.target.value=''; }} />
               </label>
-              <textarea rows={3} placeholder='Ou cole aqui o JSON completo (ex: { "transactions": [ ... ] })...' value={backupPasteText} onChange={e=>setBackupPasteText(e.target.value)} className="w-full bg-slate-50 border rounded-2xl p-3 text-xs font-mono" />
-              {backupPasteText.trim() && <button onClick={()=>{ applyJsonBackupString(backupPasteText); setBackupPasteText(''); }} className="w-full py-3 rounded-full bg-[#c27816] text-white font-black text-xs">Importar JSON Colado</button>}
-            </div>
-          )}
-
-          {editingTxModal && (
-            <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-              <div className="bg-white rounded-3xl p-4 max-w-sm w-full space-y-3 shadow-2xl">
-                <div className="flex justify-between items-center"><span className="font-black text-xs uppercase">✏️ Editar Lançamento</span><button onClick={()=>setEditingTxModal(null)} className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center"><X className="w-4 h-4" /></button></div>
-                <div className="grid grid-cols-2 gap-2">
-                  <button type="button" onClick={()=>setEditingTxModal({...editingTxModal, tipo:'ENTRADA', categoria:CFO_CATEGORIES_ENTRADA[0]})} className={`py-2 rounded-full text-xs font-black ${editingTxModal.tipo!=='SAIDA'?'bg-[#0f5c47] text-white':'bg-slate-100'}`}>+ Entrada</button>
-                  <button type="button" onClick={()=>setEditingTxModal({...editingTxModal, tipo:'SAIDA', categoria:CFO_CATEGORIES_SAIDA[0]})} className={`py-2 rounded-full text-xs font-black ${editingTxModal.tipo==='SAIDA'?'bg-rose-600 text-white':'bg-slate-100'}`}>- Saída</button>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <input type="date" value={editingTxModal.data||''} onChange={e=>setEditingTxModal({...editingTxModal, data:e.target.value})} className="bg-slate-50 border rounded-2xl px-3 py-2 text-xs font-bold" />
-                  <input type="text" inputMode="decimal" value={editingTxModal.valor||''} onChange={e=>setEditingTxModal({...editingTxModal, valor:e.target.value})} className="bg-slate-50 border rounded-2xl px-3 py-2 text-xs font-bold" />
-                </div>
-                <select value={editingTxModal.categoria||''} onChange={e=>setEditingTxModal({...editingTxModal, categoria:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3 py-2 text-xs font-bold">
-                  {(editingTxModal.tipo==='SAIDA'?CFO_CATEGORIES_SAIDA:CFO_CATEGORIES_ENTRADA).map(c=><option key={c} value={c}>{c}</option>)}
-                </select>
-                <input type="text" value={editingTxModal.descricao||''} onChange={e=>setEditingTxModal({...editingTxModal, descricao:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3 py-2 text-xs font-bold" />
-                <div className="flex items-center gap-3 px-1">
-                  <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700"><input type="checkbox" checked={Boolean(editingTxModal.comNotaFiscal)} onChange={e=>setEditingTxModal({...editingTxModal,comNotaFiscal:e.target.checked})} className="w-4 h-4 rounded" /><span>Com Nota Fiscal</span></label>
-                  <label className="flex items-center gap-1.5 text-[11px] font-bold text-slate-700"><input type="checkbox" checked={Boolean(editingTxModal.pagoPorSocios)} onChange={e=>setEditingTxModal({...editingTxModal,pagoPorSocios:e.target.checked})} className="w-4 h-4 rounded" /><span>Pago por Sócios</span></label>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <button type="button" onClick={()=>askConfirm({ title:'Excluir Lançamento', message:`Excluir "${editingTxModal.descricao}"?`, confirmLabel:'Sim, excluir', onConfirm:()=>{ setTransactions(prev=>prev.filter(t=>t.id!==editingTxModal.id)); setEditingTxModal(null); showToast('Lançamento excluído!'); } })} className="py-2.5 rounded-full bg-rose-50 text-rose-600 font-black text-xs">Excluir</button>
-                  <button type="button" onClick={()=>{ const val=parseMoney(editingTxModal.valor); if(val<=0){ showToast('Valor inválido.','error'); return; } setTransactions(prev=>prev.map(t=>t.id===editingTxModal.id?{...editingTxModal,valor:val}:t)); setEditingTxModal(null); showToast('Lançamento atualizado!'); }} className="py-2.5 rounded-full bg-[#c27816] text-white font-black text-xs">Salvar</button>
-                </div>
-              </div>
+              <textarea rows={3} placeholder="Ou cole aqui o JSON do backup..." value={backupPasteText} onChange={e=>setBackupPasteText(e.target.value)} className="w-full bg-slate-50 border rounded-2xl p-3 text-xs font-mono" />
+              {backupPasteText.trim() && <button type="button" onClick={()=>{ applyJsonBackupString(backupPasteText); setBackupPasteText(''); }} className="w-full py-3 rounded-full bg-[#c27816] text-white font-black text-xs">Restaurar JSON Colado</button>}
             </div>
           )}
 
@@ -2359,26 +2494,33 @@
 
           {activeModule === 'COMERCIAL' && (
             <nav className="fixed bottom-0 left-0 right-0 bg-white border-t px-2 py-1.5 z-40">
-              <div className="max-w-md mx-auto grid grid-cols-3 gap-1">
-                {[{id:'ORCAMENTO',l:'ORÇAMENTO',i:'📄'},{id:'CRM',l:'CRM',i:'👥'},{id:'OPERACAO',l:'OPERAÇÃO',i:'⚙️'}].map(t=>(
+              <div className={`max-w-md mx-auto grid gap-1 ${userRole === 'ADMIN' ? 'grid-cols-3' : 'grid-cols-2'}`}>
+                {[{id:'ORCAMENTO',l:'ORÇAMENTO',i:'📄'},{id:'CRM',l:'CRM',i:'👥'},...(userRole === 'ADMIN' ? [{id:'OPERACAO',l:'OPERAÇÃO',i:'⚙️'}] : [])].map(t=>(
                   <button key={t.id} onClick={()=>setComercialTab(t.id)} className={`py-1.5 rounded-2xl flex flex-col items-center gap-0.5 ${comercialTab===t.id?'bg-emerald-50 text-[#0f5c47]':'text-slate-400'}`}><span className="text-sm">{t.i}</span><span className="text-[8px] font-black">{t.l}</span></button>
                 ))}
               </div>
             </nav>
           )}
-          {activeModule === 'VOUCHERS' && (
-            <nav className="fixed bottom-0 left-0 right-0 bg-white border-t px-1.5 py-1.5 z-40">
-              <div className="max-w-md mx-auto grid grid-cols-6 gap-0.5">
-                {[{id:'DADOS',l:'DADOS',i:'📄'},{id:'VOUCHER',l:'VOUCHER',i:'🎫'},{id:'BANCO',l:'BANCO',i:'🔍'},{id:'ALOCAR',l:'ALOCAR',i:'🚘'},{id:'FLUXO',l:'FLUXO',i:'$'},{id:'CLIENTES',l:'CLIENTES',i:'👥'}].map(t=>(
-                  <button key={t.id} onClick={()=>setVouchersTab(t.id)} className={`py-1.5 rounded-2xl flex flex-col items-center gap-0.5 ${vouchersTab===t.id?'bg-amber-50 text-[#5c3621]':'text-slate-400'}`}><span className="text-xs font-black">{t.i}</span><span className="text-[7px] font-black">{t.l}</span></button>
-                ))}
-              </div>
-            </nav>
-          )}
+          {activeModule === 'VOUCHERS' && (() => {
+            const tabs = userRole === 'ADMIN'
+              ? [{id:'DADOS',l:'DADOS',i:'📄'},{id:'VOUCHER',l:'VOUCHER',i:'🎫'},{id:'BANCO',l:'BANCO',i:'🔍'},{id:'ALOCAR',l:'ALOCAR',i:'🚘'},{id:'FLUXO',l:'FLUXO',i:'$'},{id:'CLIENTES',l:'CLIENTES',i:'👥'}]
+              : userRole === 'VENDAS'
+                ? [{id:'DADOS',l:'DADOS',i:'📄'},{id:'VOUCHER',l:'VOUCHER',i:'🎫'},{id:'BANCO',l:'BANCO',i:'🔍'},{id:'CLIENTES',l:'CLIENTES',i:'👥'}]
+                : [{id:'VOUCHER',l:'VOUCHER',i:'🎫'},{id:'ALOCAR',l:'ALOCAR',i:'🚘'},{id:'CLIENTES',l:'MOTORISTAS',i:'👥'}];
+            return (
+              <nav className="fixed bottom-0 left-0 right-0 bg-white border-t px-1.5 py-1.5 z-40">
+                <div className="max-w-md mx-auto grid gap-0.5" style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}>
+                  {tabs.map(t=>(
+                    <button key={t.id} onClick={()=>{ setVouchersTab(t.id); if (t.id === 'CLIENTES' && userRole === 'VENDAS') setClientesSubTab('CLIENTES'); if (t.id === 'CLIENTES' && userRole === 'OPERACIONAL') setClientesSubTab('MOTORISTAS'); }} className={`py-1.5 rounded-2xl flex flex-col items-center gap-0.5 ${vouchersTab===t.id?'bg-amber-50 text-[#5c3621]':'text-slate-400'}`}><span className="text-xs font-black">{t.i}</span><span className="text-[7px] font-black">{t.l}</span></button>
+                  ))}
+                </div>
+              </nav>
+            );
+          })()}
           {activeModule === 'CFO' && (
             <nav className="fixed bottom-0 left-0 right-0 bg-white border-t px-1.5 py-1.5 z-40">
               <div className="max-w-md mx-auto grid grid-cols-6 gap-0.5">
-                {[{id:'PAINEL',l:'PAINEL',i:'◔'},{id:'LANCAR',l:'LANÇAR',i:'＋'},{id:'DRE',l:'DRE',i:'📄'},{id:'MIX',l:'MIX',i:'📈'},{id:'EXTRATO',l:'EXTRATO',i:'🕒'},{id:'JSON',l:'JSON',i:'⬇️'}].map(t=>(
+                {[{id:'PAINEL',l:'PAINEL',i:'📊'},{id:'DRE',l:'DRE',i:'📑'},{id:'MIX',l:'MIX',i:'🥧'},{id:'EXTRATO',l:'EXTRATO',i:'🧾'},{id:'LANCAR',l:'LANÇAR',i:'➕'},{id:'JSON',l:'JSON',i:'☁️'}].map(t=>(
                   <button key={t.id} onClick={()=>setCfoTab(t.id)} className={`py-1.5 rounded-2xl flex flex-col items-center gap-0.5 ${cfoTab===t.id?'bg-amber-50 text-[#c27816]':'text-slate-400'}`}><span className="text-xs font-black">{t.i}</span><span className="text-[7px] font-black">{t.l}</span></button>
                 ))}
               </div>
