@@ -1642,9 +1642,12 @@
                   ))}
                 </div>
                 <select value={activeAlocar?.id || ''} onChange={e => setAlocarSelectedReservaId(e.target.value)} className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-xs font-bold">
-                  {filteredAlocar.length === 0 ? <option value="">Nenhuma corrida no filtro</option> : filteredAlocar.map(r => (
-                    <option key={r.id} value={r.id}>{formatShortDateBR(r.dataServico)} {r.horaEmbarque} • #{r.codigoReserva} {r.nomePassageiro} ({(r.alocacoes||[]).length > 0 ? '✅' : '⚠️'})</option>
-                  ))}
+                  {filteredAlocar.length === 0 ? <option value="">Nenhuma corrida no filtro</option> : filteredAlocar.map(r => {
+                    const srv = SERVICE_LABELS[r.tipoServico] || SERVICE_LABELS.IN;
+                    return (
+                      <option key={r.id} value={r.id}>{srv.emoji} {formatShortDateBR(r.dataServico)} {r.horaEmbarque} • #{r.codigoReserva} {r.nomePassageiro} ({(r.alocacoes||[]).length > 0 ? '✅' : '⚠️'})</option>
+                    );
+                  })}
                 </select>
                 <button type="button" onClick={()=>{
                   const list = [...reservas.filter(r=>r.dataServico===amanhaISO)].sort((a,b)=>String(a.horaEmbarque||'23:59').localeCompare(String(b.horaEmbarque||'23:59')));
@@ -2335,6 +2338,18 @@
                     <div className="bg-amber-50 rounded-2xl p-2.5"><div className="text-[8px] font-black text-[#5c3621]">VOUCHERS</div><div className="text-sm font-black">{cliRes.length}</div></div>
                     <div className="bg-emerald-50 rounded-2xl p-2.5"><div className="text-[8px] font-black text-[#0f5c47]">TOTAL GASTO</div><div className="text-xs font-black text-[#0f5c47]">{formatBRL(totalGasto)}</div></div>
                   </div>
+                  <button type="button" onClick={() => {
+                    const ordered = [...cliRes].sort((a,b)=>`${a.dataServico||'9999-12-31'} ${a.horaEmbarque||'23:59'}`.localeCompare(`${b.dataServico||'9999-12-31'} ${b.horaEmbarque||'23:59'}`));
+                    const lines = [
+                      `👤 *HISTÓRICO DO CLIENTE — ${selectedClientProfile.nome}*`,
+                      `📊 *TOTAL:* ${ordered.length} voucher(s) • *${formatBRL(totalGasto)}*`,
+                      ...ordered.map(r => {
+                        const srv = SERVICE_LABELS[r.tipoServico] || SERVICE_LABELS.IN;
+                        return `\n${srv.emoji} *${formatShortDateBR(r.dataServico)} às ${r.horaEmbarque}* • #${r.codigoReserva}\n💰 *Valor:* *${formatBRL(r.valorTotal)}* (${r.statusSaldoCliente==='Pago'?'Quitado':'Pendente'})\n📍 ${simplifyLocationForGroup(r.origem)} ➔ ${simplifyLocationForGroup(r.destino)}`;
+                      })
+                    ];
+                    openWhatsApp(reportPhone, lines.join('\n'));
+                  }} className="w-full py-2.5 rounded-full bg-[#1db954] text-white font-black text-xs">📲 Relatório do Cliente (Whats)</button>
                   {cliRes.map(r => <div key={r.id} className="bg-slate-50 rounded-2xl p-2.5 text-xs font-bold flex justify-between"><span>#{r.codigoReserva} • {formatDateBR(r.dataServico)}</span><span>{formatBRL(r.valorTotal)}</span></div>)}
                 </div>
               </div>
@@ -2358,6 +2373,21 @@
                     <div className="bg-amber-50 rounded-2xl p-2.5"><div className="text-[8px] font-black text-[#5c3621]">CORRIDAS</div><div className="text-sm font-black">{drvCorridas.length}</div></div>
                     <div className="bg-emerald-50 rounded-2xl p-2.5"><div className="text-[8px] font-black text-[#0f5c47]">REPASSES</div><div className="text-xs font-black text-[#0f5c47]">{formatBRL(totalRepasse)}</div></div>
                   </div>
+                  <button type="button" onClick={() => {
+                    const totalPagoDrv = drvCorridas.reduce((a,it)=>a+parseMoney(it.aloc.valorPago),0);
+                    const totalPendDrv = Math.max(0, totalRepasse - totalPagoDrv);
+                    const ordered = [...drvCorridas].sort((x,y)=>`${x.reserva.dataServico||'9999-12-31'} ${x.reserva.horaEmbarque||'23:59'}`.localeCompare(`${y.reserva.dataServico||'9999-12-31'} ${y.reserva.horaEmbarque||'23:59'}`));
+                    const lines = [
+                      `🚘 *EXTRATO DO MOTORISTA — ${selectedDriverProfile.nome}*`,
+                      `📊 *TOTAL:* ${ordered.length} corrida(s) • *${formatBRL(totalRepasse)}*`,
+                      `✅ *Pago:* *${formatBRL(totalPagoDrv)}* | ⏳ *Pendente:* *${formatBRL(totalPendDrv)}*`,
+                      ...ordered.map(({reserva:r, aloc:a}) => {
+                        const srv = SERVICE_LABELS[r.tipoServico] || SERVICE_LABELS.IN;
+                        return `\n${srv.emoji} *${formatShortDateBR(r.dataServico)} às ${r.horaEmbarque}* • #${r.codigoReserva}\n👤 *Cliente:* ${r.nomePassageiro}\n💵 *Repasse:* *${formatBRL(a.valorRepasse)}* (${a.statusPagamento==='Pago'?'Pago':'Pendente'})`;
+                      })
+                    ];
+                    openWhatsApp(reportPhone, lines.join('\n'));
+                  }} className="w-full py-2.5 rounded-full bg-[#1db954] text-white font-black text-xs">📲 Extrato do Motorista (Whats)</button>
                   {drvCorridas.map((it,idx) => <div key={idx} className="bg-slate-50 rounded-2xl p-2.5 text-xs font-bold flex justify-between"><span>#{it.reserva.codigoReserva} • {formatDateBR(it.reserva.dataServico)}</span><span>{formatBRL(it.aloc.valorRepasse)}</span></div>)}
                 </div>
               </div>
