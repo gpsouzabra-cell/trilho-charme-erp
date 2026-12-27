@@ -294,6 +294,7 @@
       const [editingPackageModal, setEditingPackageModal] = useState(null);
 
       const [editingReservaId, setEditingReservaId] = useState(null);
+      const [selectedVoucherId, setSelectedVoucherId] = useState('');
       const [reservaClienteSelecionadoId, setReservaClienteSelecionadoId] = useState('');
       const createEmptyReservaForm = (list = reservas) => ({
         codigoReserva: generateReservaCode(list), tipoServico: 'IN', dataServico: '', horaEmbarque: '', nomePassageiro: '', telefone: '', cpfCliente: '',
