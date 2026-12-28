@@ -136,6 +136,7 @@
     function formatDateBR(iso) { if (!iso) return '--/--/----'; const p = String(iso).split('T')[0].split('-'); return p.length===3 ? `${p[2]}/${p[1]}/${p[0]}` : iso; }
     function formatShortDateBR(iso) { if (!iso) return '--/--'; const p = String(iso).split('T')[0].split('-'); return p.length===3 ? `${p[2]}/${p[1]}` : '--/--'; }
     function sanitizePhone(phone) { const d = String(phone||'').replace(/\D/g,''); if (!d) return ''; if (d.startsWith('55') && d.length>=12) return d; return (d.length===10||d.length===11) ? `55${d}` : d; }
+    function formatPhoneDisplay(phone) { const s = sanitizePhone(phone); return s ? `+${s}` : ''; }
     function buildWhatsAppUrl(phone, text) {
       const cp = sanitizePhone(phone);
       const isAndroid = /android/i.test(navigator.userAgent || '');
@@ -222,7 +223,7 @@
       const gcalTitle = `${srv.emoji} ${srv.label} - ${v.nomePassageiro} (${v.pax} Pax) (#${v.codigoReserva})`;
       const gcalDetails = [
         `Reserva: #${v.codigoReserva}`, `Serviço: ${srv.emoji} ${srv.label}`, `Passageiro: ${v.nomePassageiro}`,
-        `Passageiros: ${v.pax} Pax • ${v.malas} Mala(s)`, v.telefone ? `Telefone: ${v.telefone}` : null,
+        `Passageiros: ${v.pax} Pax • ${v.malas} Mala(s)`, v.telefone ? `Telefone: ${formatPhoneDisplay(v.telefone)}` : null,
         `Veículo: ${v.veiculoSolicitado || 'Sedan'}`, v.vooCia ? `Voo: ${v.vooCia}` : null,
         `Origem: ${v.origem}`, `Destino: ${v.destino}`, v.observacoes ? `Obs: ${v.observacoes}` : null
       ].filter(Boolean).join('\n');
@@ -632,7 +633,8 @@
 
       const renderSmartTemplateText = (tplText, reserva, destino = 'CLIENTE') => {
         if (!reserva) return tplText;
-        const firstAloc = (reserva.alocacoes || [])[0] || {};
+        const alocs = Array.isArray(reserva.alocacoes) ? reserva.alocacoes : [];
+        const firstAloc = alocs[0] || {};
         const drvObj = drivers.find(d => d.id === firstAloc.motoristaId) || {};
         const srv = SERVICE_LABELS[reserva.tipoServico] || SERVICE_LABELS.IN;
         const saldo = Math.max(0, parseMoney(reserva.valorTotal) - parseMoney(reserva.valorSinal));
@@ -661,7 +663,7 @@
         const vooFormatado = formatFlightWithLink(reserva.vooCia);
         const map = {
           '{{nome}}': reserva.nomePassageiro || 'Passageiro',
-          '{{telefone}}': reserva.telefone || '',
+          '{{telefone}}': formatPhoneDisplay(reserva.telefone) || '',
           '{{codigo}}': reserva.codigoReserva || '',
           '{{data}}': formatDateBR(reserva.dataServico),
           '{{horario}}': reserva.horaEmbarque || '',
@@ -672,7 +674,7 @@
           '{{origem}}': reserva.origem || '',
           '{{destino}}': reserva.destino || '',
           '{{motorista}}': firstAloc.motoristaNome || drvObj.nome || 'A definir',
-          '{{telefone_motorista}}': firstAloc.motoristaTelefone || drvObj.telefone || '',
+          '{{telefone_motorista}}': formatPhoneDisplay(firstAloc.motoristaTelefone || drvObj.telefone || ''),
           '{{tipo_veiculo}}': reserva.veiculoSolicitado || drvObj.veiculo || 'Sedan',
           '{{modelo_veiculo}}': firstAloc.veiculo || drvObj.veiculo || reserva.veiculoSolicitado || 'Sedan',
           '{{placa}}': firstAloc.placa || drvObj.placa || 'A confirmar',
@@ -683,6 +685,24 @@
           '{{rodape_motorista}}': rodapeMotorista
         };
         let res = String(tplText || '');
+        if (destino === 'CLIENTE' && alocs.length > 1) {
+          const multiDriverBlock = alocs.map((a, i) => {
+            const dObj = drivers.find(d => d.id === a.motoristaId) || {};
+            const mNome = a.motoristaNome || dObj.nome || 'A definir';
+            const mTel = formatPhoneDisplay(a.motoristaTelefone || dObj.telefone || '');
+            const mModelo = a.veiculo || dObj.veiculo || reserva.veiculoSolicitado || 'Sedan';
+            const mPlaca = a.placa || dObj.placa || 'A confirmar';
+            return `🚘 *Motorista ${i + 1}:* ${mNome}${mTel ? ` (${mTel})` : ''}\n🚗 *Modelo:* ${mModelo} • *Placa:* *${mPlaca}*`;
+          }).join('\n\n');
+          res = res.replace(
+            /🚘\s*\*?Motorista:\*?\s*\{\{motorista\}\}\s*\(\{\{telefone_motorista\}\}\)\s*\n🚗\s*\*?Tipo:\*?\s*\{\{tipo_veiculo\}\}\s*•\s*\*?Modelo:\*?\s*\{\{modelo_veiculo\}\}\s*•\s*\*?Placa:\*?\s*\*?\{\{placa\}\}\*?/gi,
+            multiDriverBlock
+          );
+          res = res.replace(
+            /nosso motorista executivo\s*\*\{\{motorista\}\}\*\s*\(\{\{tipo_veiculo\}\}\s*•\s*Modelo\s*\*\{\{modelo_veiculo\}\}\*\s*•\s*Placa\s*\*\{\{placa\}\}\*\)/gi,
+            `nossos motoristas executivos:\n\n${multiDriverBlock}\n\n`
+          );
+        }
         if (!res.includes('{{intro_motorista}}')) {
           res = res.replace(/Passando para confirmar que serei o seu motorista responsável pelo trajeto até a Serra Gaúcha\. Faremos uma viagem segura e muito tranquila![^\n]*/gi, '{{intro_motorista}}');
         }
@@ -1981,7 +2001,7 @@
                       <div className="text-[10px] text-slate-400">{d.veiculo} • {d.placa} • Toque p/ Ficha 360º</div>
                     </button>
                     <div className="flex gap-1.5 shrink-0">
-                      <button onClick={()=>setDriverForm({...d})} className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center"><Edit3 className="w-3.5 h-3.5" /></button>
+                      <button type="button" onClick={()=>{ setDriverForm({...d}); window.scrollTo({ top: 0, behavior: 'smooth' }); showToast(`Editando ${d.nome}...`); }} className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center"><Edit3 className="w-3.5 h-3.5" /></button>
                       <button onClick={()=>askConfirm({ title:'Excluir Motorista', message:`Excluir ${d.nome}?`, confirmLabel:'Sim, excluir', onConfirm:()=>setDrivers(prev=>prev.filter(x=>x.id!==d.id)) })} className="w-8 h-8 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center"><Trash2 className="w-3.5 h-3.5" /></button>
                     </div>
                   </div>
@@ -2024,7 +2044,7 @@
                       <div className="text-[10px] text-slate-400">{c.telefone || 'Sem Whats'} {c.temCredito ? `• 🎟️ Crédito: ${formatBRL(c.creditoValor)}` : '• Toque p/ Ficha 360º'}</div>
                     </button>
                     <div className="flex gap-1.5 shrink-0">
-                      <button onClick={()=>setClientForm({...c})} className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center"><Edit3 className="w-3.5 h-3.5" /></button>
+                      <button type="button" onClick={()=>{ setClientForm({...c}); window.scrollTo({ top: 0, behavior: 'smooth' }); showToast(`Editando ${c.nome}...`); }} className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center"><Edit3 className="w-3.5 h-3.5" /></button>
                       <button onClick={()=>askConfirm({ title:'Excluir Cliente', message:`Excluir ${c.nome}?`, confirmLabel:'Sim, excluir', onConfirm:()=>setClients(prev=>prev.filter(x=>x.id!==c.id)) })} className="w-8 h-8 rounded-full bg-rose-50 text-rose-500 flex items-center justify-center"><Trash2 className="w-3.5 h-3.5" /></button>
                     </div>
                   </div>
