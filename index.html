@@ -150,7 +150,7 @@
       if (!window.open(url, '_blank', 'noopener,noreferrer')) window.location.href = url;
     }
     async function copyToClipboard(text) { try { if (navigator.clipboard) { await navigator.clipboard.writeText(text); return true; } } catch(e){} return false; }
-    function simplifyLocationForGroup(loc) { const raw = String(loc||'').trim(), low = raw.toLowerCase(); if (low.includes('aeroporto')||low.includes('poa')||low.includes('salgado filho')) return 'Aeroporto de Porto Alegre (POA)'; if (low.includes('canela')) return 'Hotel em Canela'; if (low.includes('bento')) return 'Bento Gonçalves'; if (low.includes('gramado')) return 'Hotel em Gramado'; return raw || 'Serra Gaúcha'; }
+    function simplifyLocationForGroup(loc) { const raw = String(loc||'').trim(), low = raw.toLowerCase(); if (low.includes('aeroporto')||low.includes('poa')||low.includes('salgado filho')) return 'Aeroporto de Porto Alegre (POA)'; if (low.includes('gramado')&&low.includes('canela')) return 'Hotel em Gramado/Canela'; if (low.includes('canela')) return 'Hotel em Canela'; if (low.includes('bento')) return 'Bento Gonçalves'; if (low.includes('gramado')) return 'Hotel em Gramado'; return raw || 'Serra Gaúcha'; }
     function cleanObsForDriver(obs) {
       if (!obs) return '';
       const parts = String(obs).split(/\s*•\s*/).map(p=>p.trim()).filter(p => {
@@ -311,6 +311,7 @@
       const [alocarEndDate, setAlocarEndDate] = useState('');
       const [alocarDriverStatus, setAlocarDriverStatus] = useState('TODOS');
       const [alocarSelectedReservaId, setAlocarSelectedReservaId] = useState('');
+      const [alocarSelectedMsgDriverIdx, setAlocarSelectedMsgDriverIdx] = useState(0);
       const [alocarForm, setAlocarForm] = useState({ motoristaId: '', valorRepasse: '' });
 
       const [fluxoMode, setFluxoMode] = useState('RECEBER');
@@ -631,10 +632,11 @@
         ].join('\n');
       };
 
-      const renderSmartTemplateText = (tplText, reserva, destino = 'CLIENTE') => {
+      const renderSmartTemplateText = (tplText, reserva, destino = 'CLIENTE', alocIdx = 0) => {
         if (!reserva) return tplText;
         const alocs = Array.isArray(reserva.alocacoes) ? reserva.alocacoes : [];
-        const firstAloc = alocs[0] || {};
+        const safeIdx = (destino === 'MOTORISTA' && alocs[alocIdx]) ? alocIdx : 0;
+        const firstAloc = alocs[safeIdx] || {};
         const drvObj = drivers.find(d => d.id === firstAloc.motoristaId) || {};
         const srv = SERVICE_LABELS[reserva.tipoServico] || SERVICE_LABELS.IN;
         const saldo = Math.max(0, parseMoney(reserva.valorTotal) - parseMoney(reserva.valorSinal));
@@ -1699,18 +1701,18 @@
                 <div className="text-[11px] font-black text-[#5c3621] uppercase">1. FILTRAR &amp; RELATÓRIOS</div>
                 <div className="grid grid-cols-5 gap-1">
                   {[{id:'HOJE',l:'Hoje'},{id:'AMANHA',l:'Amanhã'},{id:'PROX7',l:'Próx. 7d'},{id:'TODAS',l:'Todas'},{id:'DE_ATE',l:'Período'}].map(df => (
-                    <button key={df.id} type="button" onClick={() => { setAlocarFilter(df.id); setAlocarSelectedReservaId(''); setAlocarForm({ motoristaId: '', valorRepasse: '' }); }} className={`py-1.5 rounded-full text-[9.5px] font-black ${alocarFilter === df.id ? 'bg-[#5c3621] text-white' : 'bg-slate-100 text-slate-600'}`}>{df.l}</button>
+                    <button key={df.id} type="button" onClick={() => { setAlocarFilter(df.id); setAlocarSelectedReservaId(''); setAlocarSelectedMsgDriverIdx(0); setAlocarForm({ motoristaId: '', valorRepasse: '' }); }} className={`py-1.5 rounded-full text-[9.5px] font-black ${alocarFilter === df.id ? 'bg-[#5c3621] text-white' : 'bg-slate-100 text-slate-600'}`}>{df.l}</button>
                   ))}
                 </div>
                 {alocarFilter === 'DE_ATE' && (
                   <div className="grid grid-cols-2 gap-2">
                     <div>
                       <label className="block text-[8px] font-black text-slate-400 uppercase mb-1">DATA INICIAL</label>
-                      <input type="date" value={alocarStartDate} onChange={e => { setAlocarStartDate(e.target.value); setAlocarSelectedReservaId(''); }} className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-xs font-bold" />
+                      <input type="date" value={alocarStartDate} onChange={e => { setAlocarStartDate(e.target.value); setAlocarSelectedReservaId(''); setAlocarSelectedMsgDriverIdx(0); }} className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-xs font-bold" />
                     </div>
                     <div>
                       <label className="block text-[8px] font-black text-slate-400 uppercase mb-1">DATA FINAL</label>
-                      <input type="date" value={alocarEndDate} onChange={e => { setAlocarEndDate(e.target.value); setAlocarSelectedReservaId(''); }} className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-xs font-bold" />
+                      <input type="date" value={alocarEndDate} onChange={e => { setAlocarEndDate(e.target.value); setAlocarSelectedReservaId(''); setAlocarSelectedMsgDriverIdx(0); }} className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3 py-2 text-xs font-bold" />
                     </div>
                   </div>
                 )}
@@ -1720,10 +1722,10 @@
                     {id:'SEM_MOT', l:'⚠️ Não Alocados'},
                     {id:'COM_MOT', l:'✅ Alocados'}
                   ].map(st => (
-                    <button key={st.id} type="button" onClick={() => { setAlocarDriverStatus(st.id); setAlocarSelectedReservaId(''); setAlocarForm({ motoristaId: '', valorRepasse: '' }); }} className={`py-1.5 rounded-full text-[9.5px] font-black ${alocarDriverStatus === st.id ? 'bg-[#0f172a] text-white' : 'bg-slate-100 text-slate-600'}`}>{st.l}</button>
+                    <button key={st.id} type="button" onClick={() => { setAlocarDriverStatus(st.id); setAlocarSelectedReservaId(''); setAlocarSelectedMsgDriverIdx(0); setAlocarForm({ motoristaId: '', valorRepasse: '' }); }} className={`py-1.5 rounded-full text-[9.5px] font-black ${alocarDriverStatus === st.id ? 'bg-[#0f172a] text-white' : 'bg-slate-100 text-slate-600'}`}>{st.l}</button>
                   ))}
                 </div>
-                <select value={activeAlocar?.id || ''} onChange={e => { setAlocarSelectedReservaId(e.target.value); setAlocarForm({ motoristaId: '', valorRepasse: '' }); }} className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-xs font-bold">
+                <select value={activeAlocar?.id || ''} onChange={e => { setAlocarSelectedReservaId(e.target.value); setAlocarSelectedMsgDriverIdx(0); setAlocarForm({ motoristaId: '', valorRepasse: '' }); }} className="w-full bg-slate-50 border border-slate-200 rounded-2xl px-3.5 py-2.5 text-xs font-bold">
                   {filteredAlocar.length === 0 ? <option value="">Nenhuma corrida no filtro</option> : filteredAlocar.map(r => {
                     const srv = SERVICE_LABELS[r.tipoServico] || SERVICE_LABELS.IN;
                     return (
@@ -1861,16 +1863,40 @@
                   <span className="text-[11px] font-black text-[#5c3621] uppercase">3. ENVIAR MENSAGEM RÁPIDA</span>
                   <span className="text-[9px] font-bold text-slate-400">👤 Cliente • 🚘 Motorista</span>
                 </div>
+                {(() => {
+                  const alocsMsg = activeAlocar?.alocacoes || [];
+                  if (alocsMsg.length < 2) return null;
+                  const activeIdx = alocsMsg[alocarSelectedMsgDriverIdx] ? alocarSelectedMsgDriverIdx : 0;
+                  return (
+                    <div className="bg-amber-50/70 border border-amber-200 rounded-2xl p-2.5 space-y-1.5">
+                      <div className="text-[9px] font-black text-[#5c3621] uppercase">🚘 ESCOLHER MOTORISTA P/ ENVIAR:</div>
+                      <div className="flex flex-wrap gap-1.5">
+                        {alocsMsg.map((a, idx) => (
+                          <button
+                            key={a.id || idx}
+                            type="button"
+                            onClick={() => setAlocarSelectedMsgDriverIdx(idx)}
+                            className={`px-3 py-1.5 rounded-full text-[10px] font-black ${activeIdx === idx ? 'bg-[#5c3621] text-white' : 'bg-white border border-amber-200 text-[#5c3621]'}`}
+                          >
+                            {activeIdx === idx ? '✅ ' : ''}{idx + 1}. {a.motoristaNome}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  );
+                })()}
                 {templates.map(tpl => {
                   const isMot = tpl.destino === 'MOTORISTA';
-                  const txt = renderSmartTemplateText(tpl.texto, activeAlocar || sortedReservasDesc[0], tpl.destino);
-                  const firstAloc = (activeAlocar?.alocacoes || [])[0] || {};
+                  const alocsList = activeAlocar?.alocacoes || [];
+                  const safeIdx = alocsList[alocarSelectedMsgDriverIdx] ? alocarSelectedMsgDriverIdx : 0;
+                  const selectedAloc = alocsList[safeIdx] || {};
+                  const txt = renderSmartTemplateText(tpl.texto, activeAlocar || sortedReservasDesc[0], tpl.destino, safeIdx);
                   const drv = drivers.find(d => d.id === alocarForm.motoristaId) || {};
-                  const phone = isMot ? (firstAloc.motoristaTelefone || drv.telefone || '') : (activeAlocar?.telefone || '');
+                  const phone = isMot ? (selectedAloc.motoristaTelefone || drv.telefone || '') : (activeAlocar?.telefone || '');
                   return (
                     <a key={tpl.id} href={buildWhatsAppUrl(phone, txt)} target="_blank" rel="noopener noreferrer" className={`w-full py-2.5 px-3.5 rounded-full text-white font-black text-xs flex items-center justify-between gap-2 ${isMot ? 'bg-[#5c3621]' : 'bg-[#0f5c47]'}`}>
                       <span className="truncate">{tpl.titulo}</span>
-                      <span className="px-2 py-0.5 rounded-full bg-white text-slate-900 text-[8px] font-black shrink-0">{isMot ? '🚘 MOTORISTA' : '👤 CLIENTE'}</span>
+                      <span className="px-2 py-0.5 rounded-full bg-white text-slate-900 text-[8px] font-black shrink-0">{isMot ? `🚘 ${selectedAloc.motoristaNome ? selectedAloc.motoristaNome.split(' ')[0].toUpperCase() : 'MOTORISTA'}` : '👤 CLIENTE'}</span>
                     </a>
                   );
                 })}
