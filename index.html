@@ -15,6 +15,12 @@
   <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
   <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    window.__TC_CLOUD__ = { initializeApp, getAuth, signInAnonymously, signInWithCustomToken, getFirestore, doc, setDoc, onSnapshot };
+  </script>
   <style>
     body {
       font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Inter, Arial, sans-serif;
@@ -241,6 +247,12 @@
       const [salesPin, setSalesPin] = useState('1111');
       const [opsPin, setOpsPin] = useState('2222');
       const [userRole, setUserRole] = useState('ADMIN');
+      const [cloudStatus, setCloudStatus] = useState('LOCAL');
+      const cloudDbRef = useRef(null);
+      const cloudUserRef = useRef(null);
+      const cloudAppIdRef = useRef(typeof __app_id !== 'undefined' ? __app_id : 'trilho-charme-erp');
+      const applyingFromCloudRef = useRef(false);
+      const syncTimerRef = useRef(null);
       const [newSalesPinInput, setNewSalesPinInput] = useState('');
       const [newOpsPinInput, setNewOpsPinInput] = useState('');
       const [reportPhone, setReportPhone] = useState('54992351208');
@@ -378,6 +390,76 @@
         try { const saved = localStorage.getItem(STORAGE_KEY); if (saved) applyPayload(JSON.parse(saved)); } catch(e) {}
         isLoadedRef.current = true;
       }, []);
+
+      useEffect(() => {
+        let unsub = null;
+        let cancelled = false;
+        const initCloud = async () => {
+          const fb = window.__TC_CLOUD__;
+          if (!fb || typeof __firebase_config === 'undefined') return;
+          try {
+            const firebaseConfig = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+            const app = fb.initializeApp(firebaseConfig);
+            const auth = fb.getAuth(app);
+            const db = fb.getFirestore(app);
+            cloudDbRef.current = db;
+            let cred = null;
+            if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+              cred = await fb.signInWithCustomToken(auth, __initial_auth_token);
+            } else {
+              cred = await fb.signInAnonymously(auth);
+            }
+            if (cancelled || !cred?.user) return;
+            cloudUserRef.current = cred.user;
+            setCloudStatus('ONLINE');
+            const docRef = fb.doc(db, 'artifacts', cloudAppIdRef.current, 'public', 'data', 'erp_state', 'master');
+            unsub = fb.onSnapshot(
+              docRef,
+              (snap) => {
+                if (snap.exists()) {
+                  const data = snap.data();
+                  if (data && data.payloadJson) {
+                    try {
+                      const parsed = JSON.parse(data.payloadJson);
+                      applyingFromCloudRef.current = true;
+                      applyPayload(parsed);
+                      saveLocal(parsed);
+                      setTimeout(() => { applyingFromCloudRef.current = false; }, 250);
+                    } catch (err) {}
+                  }
+                }
+                setCloudStatus('ONLINE');
+              },
+              () => { setCloudStatus('ERRO'); }
+            );
+          } catch (err) {
+            if (!cancelled) setCloudStatus('LOCAL');
+          }
+        };
+        const t = setTimeout(initCloud, 300);
+        return () => { cancelled = true; clearTimeout(t); if (unsub) unsub(); };
+      }, []);
+
+      const pushPayloadToCloud = async (payload, silent = true) => {
+        const fb = window.__TC_CLOUD__;
+        const db = cloudDbRef.current;
+        const user = cloudUserRef.current;
+        if (!fb || !db || !user) return false;
+        try {
+          if (!silent) setCloudStatus('SYNC');
+          const docRef = fb.doc(db, 'artifacts', cloudAppIdRef.current, 'public', 'data', 'erp_state', 'master');
+          await fb.setDoc(docRef, {
+            payloadJson: JSON.stringify(payload),
+            updatedAt: new Date().toISOString()
+          });
+          setCloudStatus('ONLINE');
+          return true;
+        } catch (err) {
+          setCloudStatus('ERRO');
+          return false;
+        }
+      };
+
       useEffect(() => {
         if ('serviceWorker' in navigator) {
           window.addEventListener('load', () => { navigator.serviceWorker.register('./sw.js').catch(() => {}); });
@@ -385,7 +467,13 @@
       }, []);
       useEffect(() => {
         if (!isLoadedRef.current) return;
-        saveLocal({ systemPin, salesPin, opsPin, reportPhone, cadasturUrl, marcoZero, cfoMarcoZero, campaigns, packages, drivers, clients, reservas, leads, transactions, templates, updatedAt: new Date().toISOString() });
+        const payload = { systemPin, salesPin, opsPin, reportPhone, cadasturUrl, marcoZero, cfoMarcoZero, campaigns, packages, drivers, clients, reservas, leads, transactions, templates, updatedAt: new Date().toISOString() };
+        saveLocal(payload);
+        if (applyingFromCloudRef.current) return;
+        if (cloudDbRef.current && cloudUserRef.current) {
+          if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+          syncTimerRef.current = setTimeout(() => { pushPayloadToCloud(payload, true); }, 600);
+        }
       }, [systemPin, salesPin, opsPin, reportPhone, cadasturUrl, marcoZero, cfoMarcoZero, campaigns, packages, drivers, clients, reservas, leads, transactions, templates]);
 
       const todayISO = getTodayISO(), amanhaISO = getOffsetISO(1), next7ISO = getOffsetISO(7), next30ISO = getOffsetISO(30);
@@ -1017,7 +1105,7 @@
                 <div className="w-10 h-10 rounded-full bg-[#0f5c47] text-white flex items-center justify-center shrink-0"><Car className="w-5 h-5" /></div>
                 <div className="min-w-0">
                   <div className="font-black text-sm truncate">Trilho &amp; Charme</div>
-                  <div className="text-[9px] font-black text-emerald-700 truncate">● ONLINE • {userRole === 'ADMIN' ? 'ADMIN' : userRole === 'VENDAS' ? 'VENDAS' : 'OPERACIONAL'}</div>
+                  <div className="text-[9px] font-black text-emerald-700 truncate">● {cloudStatus === 'ONLINE' ? 'NUVEM ATIVA' : cloudStatus === 'SYNC' ? 'SINCRONIZANDO...' : 'ONLINE'} • {userRole === 'ADMIN' ? 'ADMIN' : userRole === 'VENDAS' ? 'VENDAS' : 'OPERACIONAL'}</div>
                 </div>
               </div>
               <div className="flex items-center gap-1 shrink-0">
@@ -1377,7 +1465,14 @@
           {activeModule === 'COMERCIAL' && comercialTab === 'OPERACAO' && (
             <div className="space-y-3">
               <div className="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-2.5">
-                <div className="text-[11px] font-black text-slate-900 uppercase">☁️ BACKUP &amp; RESTAURAÇÃO LOCAL</div>
+                <div className="text-[11px] font-black text-slate-900 uppercase">☁️ SINCRONISMO &amp; BACKUP</div>
+                {cloudStatus === 'ONLINE' && (
+                  <button type="button" onClick={async()=>{
+                    const payload = { systemPin, salesPin, opsPin, reportPhone, cadasturUrl, marcoZero, cfoMarcoZero, campaigns, packages, drivers, clients, reservas, leads, transactions, templates, updatedAt: new Date().toISOString() };
+                    const ok = await pushPayloadToCloud(payload, false);
+                    showToast(ok ? 'Dados sincronizados na nuvem!' : 'Erro ao sincronizar.', ok ? 'success' : 'error');
+                  }} className="w-full py-3 rounded-full bg-[#0f5c47] text-white font-black text-xs">🔄 Enviar Dados Atuais p/ Nuvem Agora</button>
+                )}
                 <button type="button" onClick={handleDownloadJsonBackup} className="w-full py-3.5 rounded-full bg-[#0f172a] text-white font-black text-xs">⬇️ Baixar Backup Completo JSON</button>
                 <label className="w-full py-3 rounded-full border-2 border-dashed border-emerald-400 text-[#0f5c47] font-black text-xs flex items-center justify-center gap-2 cursor-pointer">
                   <Upload className="w-4 h-4" /> Escolher Arquivo .JSON do Backup
