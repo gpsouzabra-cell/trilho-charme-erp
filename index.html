@@ -130,6 +130,14 @@
       { id: 'tpl-11', titulo: '11. Oferta City Tour / Passeios', destino: 'CLIENTE', texto: 'Olá, *{{nome}}*! Como você já tem transfer garantido com a *TRILHO & CHARME*, liberamos uma condição especial para seus passeios privativos na Serra:\n\n🌲 *City Tour Gramado & Canela Privativo:* *R$ 350,00* (carro exclusivo para sua família)\n🍷 *Tour Vale dos Vinhedos Privativo:* *R$ 450,00*\n\nSem pressa de excursão e com roteiro personalizado no seu ritmo. Quer *RESERVAR* alguma data?' }
     ];
 
+    const DEFAULT_ORCAMENTO_TEMPLATES = [
+      {
+        id: 'otpl-reforco',
+        titulo: '💬 Reforço / Fechamento',
+        texto: 'Valor referente ao *{{servico}}* em modo *PRIVATIVO* para as *{{pax}} pessoas* (não é por pessoa, é o carro exclusivo para vocês).\n\nApós o pagamento do sinal, já emitimos a *NOTA FISCAL* e os *VOUCHERS OFICIAIS*.\n\nVamos efetuar a contratação?'
+      }
+    ];
+
     function parseMoney(val) {
       if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
       if (!val) return 0;
@@ -281,6 +289,8 @@
       const [leads, setLeads] = useState([]);
       const [transactions, setTransactions] = useState([]);
       const [templates, setTemplates] = useState(DEFAULT_TEMPLATES);
+      const [orcTemplates, setOrcTemplates] = useState(DEFAULT_ORCAMENTO_TEMPLATES);
+      const [editingOrcTemplateModal, setEditingOrcTemplateModal] = useState(null);
 
       const INITIAL_ORC_FORM = {
         campanhaId: '', nomeCliente: '', whatsapp: '', cpf: '', dataIda: getTodayISO(), horaVooIda: '', dataVolta: '', horaVooVolta: '',
@@ -373,6 +383,7 @@
         if (Array.isArray(raw.reservas)) setReservas(raw.reservas);
         if (Array.isArray(raw.leads)) setLeads(raw.leads);
         if (Array.isArray(raw.transactions)) setTransactions(raw.transactions);
+        if (Array.isArray(raw.orcTemplates) && raw.orcTemplates.length) setOrcTemplates(raw.orcTemplates);
         if (Array.isArray(raw.templates) && raw.templates.length) {
           const cleanTpl8a = DEFAULT_TEMPLATES.find(t => t.id === 'tpl-8a');
           const cleanTpl1 = DEFAULT_TEMPLATES.find(t => t.id === 'tpl-1');
@@ -467,14 +478,14 @@
       }, []);
       useEffect(() => {
         if (!isLoadedRef.current) return;
-        const payload = { systemPin, salesPin, opsPin, reportPhone, cadasturUrl, marcoZero, cfoMarcoZero, campaigns, packages, drivers, clients, reservas, leads, transactions, templates, updatedAt: new Date().toISOString() };
+        const payload = { systemPin, salesPin, opsPin, reportPhone, cadasturUrl, marcoZero, cfoMarcoZero, campaigns, packages, drivers, clients, reservas, leads, transactions, templates, orcTemplates, updatedAt: new Date().toISOString() };
         saveLocal(payload);
         if (applyingFromCloudRef.current) return;
         if (cloudDbRef.current && cloudUserRef.current) {
           if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
           syncTimerRef.current = setTimeout(() => { pushPayloadToCloud(payload, true); }, 600);
         }
-      }, [systemPin, salesPin, opsPin, reportPhone, cadasturUrl, marcoZero, cfoMarcoZero, campaigns, packages, drivers, clients, reservas, leads, transactions, templates]);
+      }, [systemPin, salesPin, opsPin, reportPhone, cadasturUrl, marcoZero, cfoMarcoZero, campaigns, packages, drivers, clients, reservas, leads, transactions, templates, orcTemplates]);
 
       const todayISO = getTodayISO(), amanhaISO = getOffsetISO(1), next7ISO = getOffsetISO(7), next30ISO = getOffsetISO(30);
 
@@ -502,7 +513,7 @@
       }, [reservas, clients, amanhaISO]);
 
       const handleDownloadJsonBackup = () => {
-        const payload = { systemPin, salesPin, opsPin, reportPhone, cadasturUrl, marcoZero, cfoMarcoZero, campaigns, packages, drivers, clients, reservas, leads, transactions, templates, updatedAt: new Date().toISOString() };
+        const payload = { systemPin, salesPin, opsPin, reportPhone, cadasturUrl, marcoZero, cfoMarcoZero, campaigns, packages, drivers, clients, reservas, leads, transactions, templates, orcTemplates, updatedAt: new Date().toISOString() };
         const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a'); a.href = url; a.download = `trilho-charme-backup-${getTodayISO()}.json`; a.click(); URL.revokeObjectURL(url);
@@ -606,7 +617,6 @@
       };
 
       const buildOrcamentoText = (form) => {
-        const isSoIda = form.tipoServico === 'SO_IDA' || form.tipoServico === 'TOUR';
         const isSoVolta = form.tipoServico === 'SO_VOLTA';
         const ida = !isSoVolta ? parseMoney(form.valorIda) : 0;
         const volta = (form.tipoServico === 'IDA_VOLTA' || isSoVolta) ? parseMoney(form.valorVolta) : 0;
@@ -720,6 +730,37 @@
         ].join('\n');
       };
 
+      const buildOrcamentoTemplateText = (tplText, form) => {
+        const isSoVolta = form.tipoServico === 'SO_VOLTA';
+        const ida = !isSoVolta ? parseMoney(form.valorIda) : 0;
+        const volta = (form.tipoServico === 'IDA_VOLTA' || isSoVolta) ? parseMoney(form.valorVolta) : 0;
+        const maleiro = form.temMaleiro ? parseMoney(form.valorMaleiro) : 0;
+        const reboque = form.temReboque ? parseMoney(form.valorReboque) : 0;
+        const total = parseMoney(form.valorTotal) || (ida + volta + maleiro + reboque);
+        const pct = Math.max(0, Math.min(100, Number(form.sinalPct) || 0));
+        const sinal = form.valorSinal !== undefined ? parseMoney(form.valorSinal) : (total * pct) / 100;
+        const restante = Math.max(0, total - sinal);
+        const servicoLabel = form.tipoServico === 'IDA_VOLTA'
+          ? 'transfer de ida e volta'
+          : form.tipoServico === 'SO_IDA'
+            ? 'transfer de ida'
+            : isSoVolta
+              ? 'transfer de volta'
+              : 'city tour privativo';
+        const paxStr = String(form.pax || 2).padStart(2, '0');
+        const map = {
+          '{{nome}}': form.nomeCliente || 'Viajante',
+          '{{servico}}': servicoLabel,
+          '{{pax}}': paxStr,
+          '{{total}}': formatBRL(total),
+          '{{sinal}}': formatBRL(sinal),
+          '{{restante}}': formatBRL(restante)
+        };
+        let res = String(tplText || '');
+        Object.entries(map).forEach(([k, v]) => { res = res.split(k).join(String(v)); });
+        return res;
+      };
+
       const renderSmartTemplateText = (tplText, reserva, destino = 'CLIENTE', alocIdx = 0) => {
         if (!reserva) return tplText;
         const alocs = Array.isArray(reserva.alocacoes) ? reserva.alocacoes : [];
@@ -799,7 +840,6 @@
         if (!vooFormatado) {
           res = res.replace(/^✈️\s*\*?Voo:\*?\s*\{\{voo\}\}\n?/gm, '');
         }
-        // Evita título duplicado ou vazio quando um modelo antigo já traz "Obs / Cadeirinhas:" antes de {{obs}}
         if (obsBlock) {
           res = res.replace(/📝\s*\*?Obs\s*\/\s*Cadeirinhas(?:\s*\/\s*Pet)?:\*?\s*\{\{obs\}\}/gi, '{{obs}}');
         } else {
@@ -1350,6 +1390,13 @@
                     <button type="button" onClick={()=>openWhatsApp(orcForm.whatsapp, buildPixSinalText(orcForm))} className="py-2.5 rounded-full bg-[#0f5c47] text-white font-black text-[10px]">2. ENVIAR PIX &amp; SINAL</button>
                     <button type="button" onClick={()=>openWhatsApp(orcForm.whatsapp, buildFichaCadastroText(orcForm))} className="py-2.5 rounded-full bg-[#5c3621] text-white font-black text-[10px]">3. FICHA DE CADASTRO</button>
                   </div>
+                  {orcTemplates.length > 0 && (
+                    <div className="space-y-1.5">
+                      {orcTemplates.map(ot => (
+                        <button key={ot.id} type="button" onClick={()=>openWhatsApp(orcForm.whatsapp, buildOrcamentoTemplateText(ot.texto, orcForm))} className="w-full py-2.5 rounded-full bg-[#0f172a] text-white font-black text-[10px]">{ot.titulo}</button>
+                      ))}
+                    </div>
+                  )}
                   <button type="button" onClick={()=>{
                     const finalTxt = orcCustomText !== null ? orcCustomText : buildOrcamentoText(orcForm);
                     if(!orcForm.nomeCliente.trim()){ showToast('Informe o nome.','error'); return; }
@@ -1468,7 +1515,7 @@
                 <div className="text-[11px] font-black text-slate-900 uppercase">☁️ SINCRONISMO &amp; BACKUP</div>
                 {cloudStatus === 'ONLINE' && (
                   <button type="button" onClick={async()=>{
-                    const payload = { systemPin, salesPin, opsPin, reportPhone, cadasturUrl, marcoZero, cfoMarcoZero, campaigns, packages, drivers, clients, reservas, leads, transactions, templates, updatedAt: new Date().toISOString() };
+                    const payload = { systemPin, salesPin, opsPin, reportPhone, cadasturUrl, marcoZero, cfoMarcoZero, campaigns, packages, drivers, clients, reservas, leads, transactions, templates, orcTemplates, updatedAt: new Date().toISOString() };
                     const ok = await pushPayloadToCloud(payload, false);
                     showToast(ok ? 'Dados sincronizados na nuvem!' : 'Erro ao sincronizar.', ok ? 'success' : 'error');
                   }} className="w-full py-3 rounded-full bg-[#0f5c47] text-white font-black text-xs">🔄 Enviar Dados Atuais p/ Nuvem Agora</button>
@@ -1497,6 +1544,24 @@
                         <div className={`text-[10px] font-bold mt-0.5 ${tpl.destino==='MOTORISTA'?'text-rose-600':'text-[#0f5c47]'}`}>{tpl.destino==='MOTORISTA'?'🚘 Envia p/ Motorista':'👤 Envia p/ Cliente'}</div>
                       </div>
                       <button type="button" onClick={()=>setEditingTemplateModal({...tpl, isNew:false})} className="px-3.5 py-1.5 rounded-full bg-white border text-xs font-black shrink-0">Editar</button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              <div className="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+                <div className="flex items-center justify-between gap-1">
+                  <span className="text-[11px] font-black text-[#0f5c47] uppercase">MENSAGENS RÁPIDAS DE ORÇAMENTO ({orcTemplates.length})</span>
+                  <button type="button" onClick={()=>setEditingOrcTemplateModal({ id:`otpl-${Date.now()}`, titulo:'', texto:'', isNew:true })} className="px-3 py-1 rounded-full bg-[#0f5c47] text-white text-[10px] font-black">+ Nova</button>
+                </div>
+                <div className="text-[9px] font-bold text-slate-400">Variáveis automáticas: {'{{nome}}'}, {'{{servico}}'}, {'{{pax}}'}, {'{{total}}'}, {'{{sinal}}'}, {'{{restante}}'}</div>
+                <div className="space-y-2">
+                  {orcTemplates.map(ot => (
+                    <div key={ot.id} className="bg-slate-50 rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+                      <div className="min-w-0">
+                        <div className="font-black text-xs truncate">{ot.titulo}</div>
+                        <div className="text-[10px] font-bold text-slate-400 truncate mt-0.5">{ot.texto}</div>
+                      </div>
+                      <button type="button" onClick={()=>setEditingOrcTemplateModal({...ot, isNew:false})} className="px-3.5 py-1.5 rounded-full bg-white border text-xs font-black shrink-0">Editar</button>
                     </div>
                   ))}
                 </div>
@@ -2694,6 +2759,26 @@
             </div>
           )}
 
+          {editingOrcTemplateModal && (
+            <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+              <div className="bg-white rounded-3xl p-4 max-w-md w-full space-y-3 shadow-2xl">
+                <div className="flex items-center justify-between">
+                  <span className="font-black text-sm text-slate-900">Mensagem de Orçamento</span>
+                  <button onClick={()=>setEditingOrcTemplateModal(null)} className="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center"><X className="w-4 h-4" /></button>
+                </div>
+                <input type="text" placeholder="Ex: 💬 Reforço / Fechamento" value={editingOrcTemplateModal.titulo} onChange={e=>setEditingOrcTemplateModal({...editingOrcTemplateModal,titulo:e.target.value})} className="w-full bg-slate-50 border rounded-2xl px-3.5 py-2.5 text-xs font-bold" />
+                <div className="text-[9px] font-bold text-slate-400">Use: {'{{nome}}'}, {'{{servico}}'}, {'{{pax}}'}, {'{{total}}'}, {'{{sinal}}'}, {'{{restante}}'}</div>
+                <textarea rows={7} value={editingOrcTemplateModal.texto} onChange={e=>setEditingOrcTemplateModal({...editingOrcTemplateModal,texto:e.target.value})} className="w-full bg-slate-50 border rounded-2xl p-3 text-xs font-mono" />
+                <div className="grid grid-cols-2 gap-2">
+                  {!editingOrcTemplateModal.isNew && (
+                    <button onClick={()=>askConfirm({ title:'Excluir Mensagem', message:`Excluir "${editingOrcTemplateModal.titulo}"?`, confirmLabel:'Sim, excluir', onConfirm:()=>{ setOrcTemplates(prev=>prev.filter(t=>t.id!==editingOrcTemplateModal.id)); setEditingOrcTemplateModal(null); showToast('Mensagem excluída!'); } })} className="py-3 rounded-full bg-rose-50 text-rose-600 font-black text-xs">🗑️ Excluir</button>
+                  )}
+                  <button onClick={()=>{ if(!editingOrcTemplateModal.titulo.trim()) return; const clean={...editingOrcTemplateModal, titulo:editingOrcTemplateModal.titulo.trim(), isNew:undefined}; setOrcTemplates(prev=>editingOrcTemplateModal.isNew?[...prev,clean]:prev.map(t=>t.id===clean.id?clean:t)); setEditingOrcTemplateModal(null); showToast('Mensagem de orçamento salva!'); }} className={`py-3 rounded-full bg-[#0f5c47] text-white font-black text-xs ${editingOrcTemplateModal.isNew?'col-span-2':''}`}>Salvar Mensagem</button>
+                </div>
+              </div>
+            </div>
+          )}
+
           {selectedClientProfile && (() => {
             const norm = String(selectedClientProfile.nome||'').trim().toLowerCase();
             const tel = sanitizePhone(selectedClientProfile.telefone);
@@ -2891,6 +2976,13 @@
                   <button type="button" onClick={()=>openWhatsApp(selectedLeadMinuta.whatsapp, buildPixSinalText(selectedLeadMinuta))} className="py-2.5 rounded-full bg-[#0f5c47] text-white font-black text-[10px]">2. Enviar PIX &amp; Sinal</button>
                   <button type="button" onClick={()=>openWhatsApp(selectedLeadMinuta.whatsapp, buildFichaCadastroText(selectedLeadMinuta))} className="py-2.5 rounded-full bg-[#5c3621] text-white font-black text-[10px]">3. Ficha de Cadastro</button>
                 </div>
+                {orcTemplates.length > 0 && (
+                  <div className="space-y-1.5">
+                    {orcTemplates.map(ot => (
+                      <button key={ot.id} type="button" onClick={()=>openWhatsApp(selectedLeadMinuta.whatsapp, buildOrcamentoTemplateText(ot.texto, selectedLeadMinuta))} className="w-full py-2.5 rounded-full bg-[#0f172a] text-white font-black text-[10px]">{ot.titulo}</button>
+                    ))}
+                  </div>
+                )}
                 <div className="grid grid-cols-2 gap-2">
                   <button type="button" onClick={()=>openWhatsApp(selectedLeadMinuta.whatsapp, selectedLeadMinuta.minutaTexto || buildOrcamentoText(selectedLeadMinuta))} className="py-3 rounded-full bg-[#1db954] text-white font-black text-xs">1. Enviar Proposta</button>
                   <button type="button" onClick={()=>askConfirm({ title:'Excluir Orçamento', message:`Excluir orçamento de ${selectedLeadMinuta.nomeCliente}?`, confirmLabel:'Sim, excluir', onConfirm:()=>{ setLeads(prev=>prev.filter(l=>l.id!==selectedLeadMinuta.id)); setSelectedLeadMinuta(null); showToast('Orçamento excluído.'); } })} className="py-3 rounded-full bg-rose-50 text-rose-600 font-black text-xs">🗑️ Excluir</button>
